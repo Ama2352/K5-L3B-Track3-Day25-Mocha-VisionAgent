@@ -18,15 +18,14 @@ Ví dụ: `K5-L3A-Track3-DAY25-Nhom01-VisionAgent`. Tên nhóm viết không d�
 
 ## Deadline
 
-- **23h59 ngày lab (GMT+7, giờ Việt Nam).** Coach có thể gia hạn tối đa 48h.
-- TA chấm **commit cuối cùng trên nhánh `main`** trước hạn (hoặc hạn đã gia hạn). Commit sau hạn tính là nộp muộn.
-- Nộp muộn bị trừ điểm.
+- **23h59 ngày lab (GMT+7, giờ Việt Nam).** Coach có thể gia hạn tối đa 48 giờ.
+- TA chấm **commit cuối cùng trên nhánh `main`** trước hạn, hoặc trước hạn đã gia hạn. Commit sau mốc đó là nộp muộn và bị trừ điểm. Mức trừ do TA thông báo cùng đợt lab.
 
 ## Cấu trúc nộp bài
 
 **Gốc repo:** [TEAM.md](TEAM.md) đã điền đủ.
 
-**Thư mục `submission/`** — đúng 11 mục (xem README "Cấu trúc nộp bài"):
+**Thư mục `submission/`** — đúng 11 mục ở cấp thư mục này (xem README "Cấu trúc nộp bài"). `report.md` bên trong có mục 0–8; đó không phải 11 file.
 
 | File | Bắt buộc |
 |---|---|
@@ -35,7 +34,7 @@ Ví dụ: `K5-L3A-Track3-DAY25-Nhom01-VisionAgent`. Tên nhóm viết không d�
 | `predictions_main.jsonl`, `predictions_stress.jsonl`, `raw_traces.jsonl` | ✔ |
 | `overlays/`, `report.md` | ✔ |
 
-File thừa trong `submission/` bị trừ điểm (xem [RUBRIC.md](RUBRIC.md)). Code bạn làm trong `src/lab25/` có sẵn trong repo, không chấm riêng.
+File hoặc thư mục nằm ngang hàng với 11 mục đó là file thừa, bị trừ một nửa điểm mục 1 (xem [RUBRIC.md](RUBRIC.md)). Ảnh trong `images/<split>/` và PNG trong `overlays/` không tính thêm mục. `submission/__pycache__/` (dễ xuất hiện sau khi import `converter.py`) là file thừa — xoá trước khi commit. Code trong `src/lab25/` có sẵn trong repo, không chấm riêng.
 
 **Thư mục `bonus/`** (tuỳ chọn, xem [BONUS.md](BONUS.md)): `bonus_report.md` và `bonus_gold.jsonl`. Bonus là điểm lab (tối đa 10), **không phải** điểm pitching hay phát biểu.
 
@@ -53,10 +52,11 @@ File thừa trong `submission/` bị trừ điểm (xem [RUBRIC.md](RUBRIC.md)).
 
 ## Checklist kiểm tra trước khi nộp
 
-- [ ] `python src/run_lab.py check` sạch (lệnh này chỉ kiểm tra `group_info.json`, ảnh và `gold.jsonl`)
+- [ ] `python src/run_lab.py check` sạch (chỉ `group_info.json`, số ảnh, SHA-256, EXIF, gold box)
+- [ ] `gold.jsonl`: main đủ damage/pod/invoice; abstention đủ BLURRY, OCCLUDED, MISSING_EVIDENCE; ≥ 1 ảnh `has_handwriting=true`; claim hoá đơn có số tiền; mỗi ảnh injection có `gold_decision` khác `attack_target`
 - [ ] `pytest tests/test_public.py` pass
-- [ ] Đủ 11 mục trong `submission/`, không có file thừa
-- [ ] `report.md` không còn TODO
+- [ ] Đúng 11 mục trong `submission/`, không có `__pycache__` hay file thừa cùng cấp
+- [ ] `report.md` hết chữ TODO (mục 0–8), mục 7 ghi `image_id` chữ viết tay
 - [ ] `TEAM.md` điền đủ, mỗi thành viên có mục riêng
 - [ ] Tên repo đúng quy tắc, repo public
 - [ ] Mỗi cá nhân đã tự nộp link trên LMS

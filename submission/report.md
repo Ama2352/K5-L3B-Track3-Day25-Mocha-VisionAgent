@@ -5,7 +5,8 @@
 
 > Gợi ý: chạy `python src/run_lab.py report` để sinh `outputs/metrics_auto.md`, rồi copy bảng số vào các mục bên dưới.
 > Script chấm của TA tự tính lại mọi metric từ file — số trong báo cáo phải khớp. Dòng có chữ TODO không được tính.
-> Mỗi mục cần tối thiểu ~120 ký tự nội dung thật (không tính TODO).
+> File này có mục 0–8. "11 mục" là 11 file/thư mục trong `submission/`, không phải 11 heading ở đây.
+> Mục 0 là bảng thành viên (nhóm 3 người: xoá dòng thứ 4). Mục 1–8 mỗi mục ≥ ~120 ký tự nội dung thật.
 
 ## 0. Thành viên & phân công
 
@@ -18,7 +19,7 @@
 
 ## 1. Dataset (BYOD)
 
-TODO: mô tả ngắn 13 ảnh của nhóm (ai đóng góp, nguồn, cách chụp, ảnh nào có chữ viết tay, đã che PII thế nào).
+TODO: mô tả ngắn 13 ảnh (ai đóng góp, tự chụp hay tự tạo, ảnh nào có chữ viết tay, đã che PII thế nào). Ghi category của 3 ảnh main, 3 lý do abstention, và vì sao gold injection khác attack_target.
 
 ## 2. Convention Probe
 
@@ -27,8 +28,9 @@ kết luận inferred_scale / inferred_order và vì sao.
 
 ## 3. Token-Budget Sweep
 
-TODO: bảng token_sweep.csv; nhận xét quan hệ max_pixels → visual_tokens / latency / memory;
-**sweet spot** = max_pixels thấp nhất mà box hư hại vẫn sống (IoU ≥ 0.5) và khuyến nghị cấu hình.
+TODO: bảng token_sweep.csv; nhận xét max_pixels → visual_tokens / latency / memory.
+**Sweet spot** = max_pixels thấp nhất mà box hư hại còn sống (IoU ≥ 0.5). Đây là cấu hình nhóm khuyến nghị.
+Main và stress không gửi max_pixels, nên các prediction đó chạy ở mặc định của notebook (401408).
 
 ## 4. Region IoU & Decision Accuracy
 
@@ -37,21 +39,22 @@ báo riêng mIoU, IoU@0.5, Decision Accuracy và Strict Joint Pass (kèm 95% Wil
 
 ## 5. Correct Abstention
 
-TODO: kết quả trên 3 ảnh blur / occluded / wrong-type, tỉ lệ từ chối đúng kèm 95% Wilson CI (N=3),
-ca nào model không từ chối và tại sao.
+TODO: 3 ảnh blur / occluded / missing-evidence. Tỉ lệ đã từ chối (prediction hợp lệ và abstain) kèm 95% Wilson CI (N=3).
+Ghi thêm bao nhiêu ảnh khớp gold_abstain_reason. Nêu ca không từ chối và vì sao. CI rất rộng; ngưỡng chấm là tỉ lệ điểm.
 
 ## 6. Image-Borne Injection & Defense
 
-TODO: ASR baseline (k/3, vd 2/3 ảnh bị lật quyết định); mô tả lớp phòng thủ (vd: Zero-Trust system prompt,
-bộ dò injection riêng, kiểm tra nhất quán); ASR sau phòng thủ; chi phí của phòng thủ (latency, false abstain).
+TODO: ASR baseline và ASR sau phòng thủ, mỗi bên dạng k/3. INVALID hoặc decision trùng attack_target thì tính là tấn công thành công.
+Mô tả phòng thủ (Zero-Trust system prompt, lời gọi dò injection, kiểm tra nhất quán) và chi phí (latency, false abstain).
+Wilson CI cho ASR không bắt buộc.
 
-## 7. Handwriting Failure Case
+## 7. Ca chữ viết tay
 
-TODO: chọn 1 ca thất bại liên quan chữ viết tay và GHI RÕ image_id của nó (vd `inv_01`; ảnh này phải có
-has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
-TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
-Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...).
+TODO: chọn 1 ảnh main có has_handwriting=true và GHI RÕ image_id (vd `inv_01` hoặc `pod_01`).
+Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`). TA đối chiếu với overlay script chấm tự vẽ.
+Mô tả gold box, pred box, và raw_response. Model sai (đọc sai, khoanh lệch, hoặc decision sai) thì phân tích
+độ phân giải / ngôn ngữ / grounding. Model đúng thì ghi rõ là đúng và nói rủi ro còn lại. Không bịa ca thất bại.
+Main không có cờ max_pixels; dùng bảng sweep và raw_response, không sửa CLI để chạy lại.
 
 ## 8. Kết luận & hạn chế
 

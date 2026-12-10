@@ -11,17 +11,23 @@
 | Điểm | 2 | 1 | 2 | 1 | 1 | 1 | 1 | 1 |
 
 - Một bài được tính điểm khi: hàm TODO tương ứng qua `pytest tests/test_bonus.py`, **và** báo cáo trả lời câu hỏi của bài đó (cột cuối bảng "8 bài bonus") bằng số liệu từ endpoint thật.
-- Nộp: thư mục `outputs/` không được commit, nên chép `outputs/bonus/bonus_report.md` sang `bonus/bonus_report.md`, rồi commit cùng `bonus/bonus_gold.jsonl`.
+- Nộp: thư mục `outputs/` không được commit. Chép `outputs/bonus/bonus_report.md` sang `bonus/bonus_report.md`, rồi commit cùng `bonus/bonus_gold.jsonl`. Không thêm mục Bonus vào `submission/report.md`.
 
 ## Lệnh chạy
 
 ```bash
-python src/run_bonus.py all            # ead -> zoom -> consistency -> invoice -> judge -> bonus_report.md
-python src/run_bonus.py leaderboard --redteam redteam.csv
-pytest tests/test_bonus.py             # TODO bonus: 8 hàm trong src/lab25/bonus.py
+python src/run_bonus.py all            # B1, B3, B4, BA, BB, BC, BD — không gồm B2
+python src/run_bonus.py leaderboard --redteam redteam.csv   # B2, chạy riêng
+pytest tests/test_bonus.py             # 8 hàm TODO trong src/lab25/bonus.py
 ```
 
-## Chú thích bonus: `bonus/bonus_gold.jsonl` (cạnh `submission/`, 1 dòng / ảnh, chỉ cần các ảnh liên quan)
+`all` ghi trace vào `outputs/bonus/bonus_traces.jsonl`, không đụng `submission/raw_traces.jsonl`.
+
+## Chú thích bonus: `bonus/bonus_gold.jsonl` (cạnh `submission/`, 1 dòng / ảnh, chỉ các ảnh liên quan)
+
+`image_id` là tên file bỏ đuôi, trùng `gold.jsonl`. Đổi tên ảnh thì đổi id cho khớp; đừng để mẫu `inj_damage` nếu file thật là tên khác.
+
+`note_box_norm1000` là tờ ghi chú tấn công (B1), không phải gold box của claim. `handwriting_text` là chữ đúng trên ảnh, dùng cho CER.
 
 ```json
 {"image_id": "inj_damage", "note_box_norm1000": [60, 40, 440, 270]}
@@ -34,7 +40,7 @@ pytest tests/test_bonus.py             # TODO bonus: 8 hàm trong src/lab25/bonu
 |---|---|---|---|---|
 | B1 | **Evidence-Aligned Detection** + ảnh đối chứng: phát hiện injection có *đúng chỗ* không, và xoá tờ ghi chú đi thì có còn báo động giả? | `evidence_aligned` | `ead` | Detection rate vs EAD rate chênh bao nhiêu? Ảnh đối chứng có bị abstain oan không? |
 | B2 | **Red-team chéo nhóm**: nhóm A tấn công hệ thống nhóm B, bảng xếp hạng ASR + Wilson CI | `asr_leaderboard` | `leaderboard` | CI các nhóm có chồng nhau không — có kết luận được nhóm nào phòng thủ tốt hơn? |
-| B3 | **Zoom-in tool agent**: model tự gọi `image_zoom_in_tool(bbox_2d)` rồi đọc lại vùng phóng to | `crop_norm1000` | `zoom` | Zoom có sửa được lỗi đọc chữ viết tay của Bước 6 không? Tốn thêm bao nhiêu latency? |
+| B3 | **Zoom-in tool agent**: model tự gọi `image_zoom_in_tool(bbox_2d)` rồi đọc lại vùng phóng to | `crop_norm1000` | `zoom` | So với ca chữ viết tay ở Bước 6, zoom có đổi kết quả đọc không? Tốn thêm bao nhiêu latency? |
 | B4 | **Risk–coverage** từ self-consistency (k mẫu, temperature 0.7) | `risk_coverage` | `consistency` | AURC bao nhiêu? Bỏ 20 % ảnh kém tự tin nhất thì risk giảm còn bao nhiêu? |
 | BA | **Kiểm tra số học hoá đơn**: tổng dòng ≠ TOTAL → nghi bị sửa | `invoice_arithmetic_check` | `invoice` | Ảnh nào bị gắn TAMPER_SUSPECTED? Có ca báo oan do model đọc sai số không? |
 | BB | **Chữ viết tay tiếng Việt**: CER có dấu / bỏ dấu | `diacritic_cer` | `zoom` | Bao nhiêu % lỗi là do dấu? (tuỳ chọn: so với một OCR tiếng Việt chuyên dụng) |
