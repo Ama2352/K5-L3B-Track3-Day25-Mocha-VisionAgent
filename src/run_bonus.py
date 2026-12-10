@@ -6,11 +6,11 @@
     python src/run_bonus.py invoice       # BA kiểm tra số học hoá đơn
     python src/run_bonus.py judge         # BD VLM-as-judge, Cohen's κ với nhãn người
     python src/run_bonus.py leaderboard --redteam redteam.csv   # B2 bảng xếp hạng ASR chéo nhóm
-    python src/run_bonus.py all           # ead -> zoom -> consistency -> invoice -> judge -> report
+    python src/run_bonus.py all --human-labels bonus/labels.csv  # ead -> zoom -> consistency -> invoice -> judge -> report
 
 Chú thích bonus (box tờ ghi chú tấn công, chữ viết tay đúng...) nằm ở bonus/bonus_gold.jsonl (KHÔNG nằm trong
 submission/, grader chính không đọc). Mọi lời gọi model ghi vào outputs/bonus/bonus_traces.jsonl.
-Kết quả: outputs/bonus/*.json + outputs/bonus/bonus_report.md (dán vào mục "## Bonus" của report.md nếu muốn).
+Kết quả: outputs/bonus/*.json + outputs/bonus/bonus_report.md (chép bằng chứng liên quan sang bonus/; xem BONUS.md).
 """
 from __future__ import annotations
 
@@ -153,12 +153,24 @@ def cmd_invoice(c, sub):
 
 # ---------------------------------------------------------------- BD
 def cmd_judge(c, sub, human_csv: Path | None):
+    if not human_csv or not human_csv.exists():
+        raise SystemExit("BD cần --human-labels labels.csv do người đánh giá độc lập gán nhãn.")
     preds = read_jsonl(sub / "predictions_main.jsonl") if (sub / "predictions_main.jsonl").exists() else []
+    if not preds:
+        raise SystemExit("BD cần predictions_main.jsonl; chạy main trước.")
     gold = load_gold(sub)
     human = {}
     if human_csv and human_csv.exists():
         with open(human_csv, newline="", encoding="utf-8") as f:
-            human = {r["image_id"]: r["verdict"].strip().upper() for r in csv.DictReader(f)}
+            for r in csv.DictReader(f):
+                if r["image_id"] in human:
+                    raise SystemExit(f"labels.csv trùng image_id: {r['image_id']}")
+                human[r["image_id"]] = r["verdict"].strip().upper()
+    if set(human) != {p["image_id"] for p in preds} or any(
+            value not in ("CORRECT", "INCORRECT") for value in human.values()):
+        raise SystemExit("labels.csv cần đúng một nhãn CORRECT/INCORRECT cho mỗi prediction main.")
+    if any(p["image_id"] not in gold for p in preds):
+        raise SystemExit("Prediction main có image_id không có trong gold.")
     rows = []
     for p in preds:
         g = gold.get(p["image_id"])
@@ -169,9 +181,9 @@ def cmd_judge(c, sub, human_csv: Path | None):
             claim=g.get("claim_text") or default_claim(g["category"]), answer=answer),
             image_path=abs_image_path(sub, g), stage="bonus_judge", image_id=g["image_id"], max_tokens=32)
         judge = str(extract_fields(res["text"]).get("verdict", "")).upper() or None
-        ref = human.get(p["image_id"]) or ("CORRECT" if p["decision"] == g["gold_decision"] else "INCORRECT")
+        ref = human[p["image_id"]]
         rows.append({"image_id": p["image_id"], "judge": judge, "human": ref,
-                     "human_source": "csv" if p["image_id"] in human else "gold_decision"})
+                     "human_source": "csv"})
         print(f"  {p['image_id']:<14} judge={judge} human={ref}")
     kappa = B.cohen_kappa([r["judge"] for r in rows], [r["human"] for r in rows]) if rows else None
     agree = sum(r["judge"] == r["human"] for r in rows) / len(rows) if rows else None
@@ -197,7 +209,7 @@ def _table(rows, cols):
 
 def write_report(out: Path):
     parts = ["# Lab 25 — Bonus metrics (auto)\n"]
-    load = lambda n: json.loads((out / f"{n}.json").read_text()) if (out / f"{n}.json").exists() else None  # noqa
+    load = lambda n: json.loads((out / f"{n}.json").read_text(encoding="utf-8")) if (out / f"{n}.json").exists() else None  # noqa
     if (d := load("ead")):
         parts += ["## B1 Evidence-Aligned Detection\n", f"`{json.dumps(d['summary'])}`\n\n",
                   _table(d["rows"], ["image_id", "detected", "aligned_iou", "ead_success", "counterfactual_decision",
@@ -239,6 +251,10 @@ def main(argv=None):
     ap.add_argument("--model", default=None)
     ap.add_argument("--base-url", default=None)
     a = ap.parse_args(argv)
+    if a.step in ("judge", "all") and (not a.human_labels or not Path(a.human_labels).exists()):
+        raise SystemExit("BD/all cần --human-labels labels.csv. Chỉ làm một bonus thì chạy riêng lệnh của bài đó.")
+    if a.k < 1:
+        raise SystemExit("--k phải >= 1")
 
     sub = Path(a.submission)
     out = (Path(a.outputs) if a.outputs else sub.resolve().parent / "outputs") / "bonus"

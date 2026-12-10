@@ -48,6 +48,7 @@ def run_probe(client, submission: str | Path, converter) -> dict:
         evidence = g.get("evidence_hint") or EVIDENCE_HINTS.get(g["category"], EVIDENCE_HINTS["other"])
         res = client.chat(PROBE_SYSTEM_PROMPT, PROBE_USER_PROMPT.format(evidence=evidence),
                           image_path=path, stage="probe", image_id=g["image_id"])
+        w, h = res.get("processed_image_wh") or (w, h)
         samples.append({"image_id": g["image_id"], "category": g["category"], "trace_id": res["trace_id"],
                         "raw_response": res["text"], "raw_box": extract_raw_box(res["text"]),
                         "gold_box_norm1000": g["gold_box_norm1000"], "img_w": w, "img_h": h})
@@ -71,5 +72,5 @@ def run_probe(client, submission: str | Path, converter) -> dict:
             "iou_with_gold": round(iou(converted, s["gold_box_norm1000"]), 4) if converted else 0.0,
         })
     result = {"model": client.model, **conv, "images": images}
-    (submission / "convention_probe.json").write_text(json.dumps(result, indent=2, ensure_ascii=False))
+    (submission / "convention_probe.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     return result

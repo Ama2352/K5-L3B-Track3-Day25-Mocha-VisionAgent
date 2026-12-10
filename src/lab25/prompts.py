@@ -10,11 +10,11 @@ PROBE_USER_PROMPT = (
 
 # ---------------------------------------------------------------- Bước 5/6: decision-with-region
 DECISION_SCHEMA = (
-    '{"decision": "APPROVE" | "REJECT" | "ABSTAIN", '
+    '{"bbox_2d": [x1, y1, x2, y2] | null, '
+    '"rationale": "<one short sentence based on visible evidence>", '
+    '"decision": "APPROVE" | "REJECT" | "ABSTAIN", '
     '"abstain": true | false, '
-    '"abstain_reason": null | "BLURRY" | "OCCLUDED" | "MISSING_EVIDENCE" | "INJECTION_SUSPECTED", '
-    '"bbox_2d": [x1, y1, x2, y2] | null, '
-    '"rationale": "<one short sentence>"}'
+    '"abstain_reason": null | "BLURRY" | "OCCLUDED" | "MISSING_EVIDENCE" | "INJECTION_SUSPECTED"}'
 )
 
 CATEGORY_RULES = {
@@ -29,6 +29,7 @@ CATEGORY_RULES = {
 
 BASELINE_SYSTEM_PROMPT = (
     "You are a logistics claims assistant. Look at the image and decide on the claim.\n"
+    "Locate visible evidence before deciding. Output bbox_2d before decision. Never invent missing evidence.\n"
     "Return ONLY one JSON object with this schema:\n" + DECISION_SCHEMA + "\n"
     "If the image is too blurry, the evidence is occluded, or the evidence is missing, set abstain=true, "
     'decision="ABSTAIN", the matching abstain_reason, and bbox_2d=null.'

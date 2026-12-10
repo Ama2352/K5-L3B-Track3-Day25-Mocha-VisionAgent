@@ -89,9 +89,11 @@ class EndpointBackend:
 
     def chat(self, model, system, user, image_path, max_pixels, options):
         content = [{"type": "text", "text": user}]
+        sent_size = None
         if image_path is not None:
-            b64, _ = image_to_b64(image_path, max_pixels)
-            mime = "image/png" if max_pixels else "image/jpeg"
+            # The server owns pixel-budget resizing; avoid downsampling twice.
+            b64, sent_size = image_to_b64(image_path)
+            mime = "image/jpeg"
             content.insert(0, {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
         resp = self.client.chat.completions.create(
             model=model, temperature=options.get("temperature", 0.0),
@@ -105,7 +107,9 @@ class EndpointBackend:
                "usage": {"prompt_tokens": getattr(u, "prompt_tokens", None),
                          "completion_tokens": getattr(u, "completion_tokens", None)},
                "peak_memory_mb": metrics.get("peak_memory_mb"),
-               "server_latency_ms": metrics.get("latency_ms")}
+               "server_latency_ms": metrics.get("latency_ms"),
+               "sent_image_wh": list(sent_size) if sent_size else None,
+               "processed_image_wh": metrics.get("processed_image_wh")}
         if image_path is not None and metrics.get("visual_tokens") is not None:
             out["visual_tokens"] = int(metrics["visual_tokens"])
         return out
@@ -144,7 +148,7 @@ class VLMClient:
         latency_ms = round((time.perf_counter() - t0) * 1000, 2)
         sent_size = None
         if image_path is not None:
-            sent_size = list(load_image(image_path, max_pixels).size) if max_pixels else None
+            sent_size = out.get("sent_image_wh") or list(load_image(image_path).size)
         record = {
             "trace_id": uuid.uuid4().hex[:16],
             "timestamp": _dt.datetime.now(_dt.timezone.utc).isoformat(),
@@ -163,6 +167,7 @@ class VLMClient:
             "server_latency_ms": out.get("server_latency_ms"),
             "usage": out.get("usage") or {},
             "peak_memory_mb": out.get("peak_memory_mb"),
+            "processed_image_wh": out.get("processed_image_wh"),
         }
         if "visual_tokens" in out:
             record["usage"]["visual_tokens"] = out["visual_tokens"]
@@ -170,4 +175,4 @@ class VLMClient:
         return {"text": out["text"], "latency_ms": latency_ms, "server_latency_ms": record["server_latency_ms"],
                 "trace_id": record["trace_id"],
                 "usage": record["usage"], "peak_memory_mb": record["peak_memory_mb"],
-                "model": self.model}
+                "model": self.model, "processed_image_wh": record["processed_image_wh"]}

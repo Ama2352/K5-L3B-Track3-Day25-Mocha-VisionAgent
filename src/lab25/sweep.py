@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import csv
 import json
-import uuid
 from pathlib import Path
 
 from .constants import DEFAULT_SWEEP_LEVELS, EVIDENCE_HINTS, SWEEP_COLUMNS
@@ -23,6 +22,9 @@ def find_sweet_spot(rows: list[dict]) -> int | None:
 
 
 def run_sweep(client, submission: str | Path, converter, levels=DEFAULT_SWEEP_LEVELS) -> list[dict]:
+    if (len(set(levels)) < 4 or any(not isinstance(mp, int) or isinstance(mp, bool) or mp < 1024
+                                  for mp in levels)):
+        raise ValueError("Sweep cần ít nhất 4 mức max_pixels nguyên, khác nhau và >= 1024.")
     submission = Path(submission)
     golds = gold_by_split(submission, "sweep")
     if not golds:
@@ -33,11 +35,12 @@ def run_sweep(client, submission: str | Path, converter, levels=DEFAULT_SWEEP_LE
     evidence = g.get("evidence_hint") or EVIDENCE_HINTS["damage"]
     user = PROBE_USER_PROMPT.format(evidence=evidence)
     rows = []
-    for mp in sorted(levels):
-        system = f"[run {uuid.uuid4().hex[:8]}] " + PROBE_SYSTEM_PROMPT
+    for mp in sorted(set(levels)):
+        system = PROBE_SYSTEM_PROMPT
         res = client.chat(system, user, image_path=path, stage="sweep", image_id=g["image_id"], max_pixels=mp)
         raw = extract_raw_box(res["text"])
-        pred = [round(v) for v in converter.to_standard_box(raw, w, h)] if raw else None
+        box_w, box_h = res.get("processed_image_wh") or (w, h)
+        pred = [round(v) for v in converter.to_standard_box(raw, box_w, box_h)] if raw else None
         i = round(iou(pred, g["gold_box_norm1000"]), 4) if pred else 0.0
         rows.append({
             "max_pixels": mp,

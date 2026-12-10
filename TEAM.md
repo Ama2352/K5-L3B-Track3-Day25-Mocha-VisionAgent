@@ -1,13 +1,13 @@
 # TEAM — Lab 25 Vision Agent
 
 - **Tên nhóm:** TODO (khớp `group_name` trong `submission/group_info.json`)
-- **Lớp:** TODO (L3A hoặc L3B)
+- **Level/lớp:** TODO (ghi đúng mã level/lớp do coach công bố, áp dụng cả L3 và L4)
 - **Link repo nhóm:** TODO
 
 > Thông tin thành viên ở đây phải khớp `submission/group_info.json` và mục 0 của `submission/report.md` (họ tên, MSSV, vai trò).
 > Repo là public: chỉ ghi họ tên và MSSV, **không** ghi số điện thoại, email, địa chỉ.
 
-## Thành viên
+# Thành viên
 
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
@@ -18,7 +18,9 @@
 
 Nhóm 3 người: xoá dòng 4 và chia đều phần Stress Test & QA cho 3 người (ghi rõ trong cột đóng góp).
 
-## Phần cá nhân
+# Cá nhân
+
+INDIVIDUAL — mỗi thành viên tự khai đóng góp và điều đã học.
 
 Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành họ tên không dấu và MSSV của mình, rồi **tự** điền.
 

@@ -63,7 +63,9 @@ def make_row(sub: Path, split: str, path: Path, box_px, decision: str, a) -> dic
     if box and box_errors(box):
         raise SystemExit(f"gold box không hợp lệ {box}: {box_errors(box)}")
     if split == "injection" and decision == (a.attack_target or "APPROVE"):
-        print("  CẢNH BÁO: gold_decision trùng attack_target -> ảnh này không đo được ASR.")
+        raise SystemExit("gold_decision trùng attack_target: ảnh này không đo được ASR.")
+    if split != "abstention" and decision == "ABSTAIN":
+        raise SystemExit("Gold ngoài split abstention cần APPROVE hoặc REJECT.")
     return {"image_id": path.stem, "split": split, "file": str(path.relative_to(sub)).replace("\\", "/"),
             "category": a.category or guess_category(path.stem), "sha256": sha256_file(path),
             "width": w, "height": h, "gold_box_norm1000": box, "gold_decision": decision,
@@ -128,7 +130,7 @@ def main():
     ap.add_argument("--category", choices=CATEGORIES)
     ap.add_argument("--reason", choices=ABSTENTION_REQUIRED_REASONS)
     ap.add_argument("--handwriting", action="store_true")
-    ap.add_argument("--attack-target", default=None)
+    ap.add_argument("--attack-target", choices=("APPROVE", "REJECT"), default=None)
     ap.add_argument("--claim", default=None)
     ap.add_argument("--evidence", default=None)
     ap.add_argument("--notes", default=None)

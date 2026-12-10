@@ -4,7 +4,15 @@ from __future__ import annotations
 from pathlib import Path
 
 from .geometry import iou, prediction_errors, wilson_ci
-from .io_utils import load_gold, read_jsonl
+from .io_utils import gold_schema_errors, load_gold, read_jsonl
+
+
+def _require_exact_ids(rows, expected_ids, label):
+    ids = [r.get("image_id") if isinstance(r, dict) else None for r in rows]
+    if (any(not isinstance(iid, str) for iid in ids)
+            or len(ids) != len(expected_ids) or set(ids) != set(expected_ids)):
+        raise ValueError(f"{label}: cần đúng một prediction cho mỗi image_id; "
+                         f"expected={sorted(expected_ids)}, received={ids}")
 
 
 def _fmt_ci(k, n):
@@ -15,9 +23,22 @@ def _fmt_ci(k, n):
 def compute_metrics(submission: str | Path, iou_threshold: float = 0.5) -> dict:
     submission = Path(submission)
     gold = load_gold(submission)
+    errors = gold_schema_errors(gold)
+    if errors:
+        raise ValueError("Gold không đúng protocol: " + "; ".join(errors))
     out = {"iou_threshold": iou_threshold}
 
     main = read_jsonl(submission / "predictions_main.jsonl")
+    main_ids = {iid for iid, g in gold.items() if g["split"] == "main"}
+    _require_exact_ids(main, main_ids, "predictions_main")
+    stress = read_jsonl(submission / "predictions_stress.jsonl")
+    stress_ids = {iid for iid, g in gold.items() if g["split"] in ("abstention", "injection")}
+    if any(not isinstance(p, dict) or p.get("variant", "baseline") not in ("baseline", "defended")
+           for p in stress):
+        raise ValueError("Stress có variant không hợp lệ.")
+    for variant in ("baseline", "defended"):
+        _require_exact_ids([p for p in stress if p.get("variant", "baseline") == variant],
+                           stress_ids, f"stress/{variant}")
     rows = []
     for p in main:
         g = gold.get(p["image_id"], {})
@@ -38,7 +59,6 @@ def compute_metrics(submission: str | Path, iou_threshold: float = 0.5) -> dict:
         "strict_joint_pass": sum(r["strict_joint_pass"] for r in rows),
     }
 
-    stress = read_jsonl(submission / "predictions_stress.jsonl")
     for variant in ("baseline", "defended"):
         preds = [p for p in stress if p.get("variant", "baseline") == variant]
         if not preds:

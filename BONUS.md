@@ -10,15 +10,20 @@
 |---|---|---|---|---|---|---|---|---|
 | Điểm | 2 | 1 | 2 | 1 | 1 | 1 | 1 | 1 |
 
-- Một bài được tính điểm khi: hàm TODO tương ứng qua `pytest tests/test_bonus.py`, **và** báo cáo trả lời câu hỏi của bài đó (cột cuối bảng "8 bài bonus") bằng số liệu từ endpoint thật.
-- Nộp: thư mục `outputs/` không được commit, nên chép `outputs/bonus/bonus_report.md` sang `bonus/bonus_report.md`, rồi commit cùng `bonus/bonus_gold.jsonl`.
+- Mỗi bài chấm độc lập: test liên quan hàm TODO pass **và** báo cáo trả lời câu hỏi bằng số liệu endpoint thật.
+  Không yêu cầu các bonus khác pass. Các lệnh có thể dùng chung hàm của bài khác (vd zoom gọi CER);
+  có thể hoàn thiện hàm phụ thuộc nhưng chỉ nhận điểm cho bài có báo cáo/bằng chứng tương ứng.
+- `outputs/` không được commit. Chép báo cáo, `bonus_traces.jsonl`, JSON kết quả liên quan từ `outputs/bonus/` sang `bonus/`,
+  commit cùng `bonus_gold.jsonl`. Nộp các ảnh crop/counterfactual được dùng làm bằng chứng phân tích.
+  B2 thêm CSV red-team; BD thêm `labels.csv`. Không đặt file bonus vào `submission/`.
 
 ## Lệnh chạy
 
 ```bash
-python src/run_bonus.py all            # ead -> zoom -> consistency -> invoice -> judge -> bonus_report.md
+python src/run_bonus.py ead            # ví dụ: chỉ làm B1
+python src/run_bonus.py all --human-labels bonus/labels.csv  # làm tất cả, gồm BD có nhãn người
 python src/run_bonus.py leaderboard --redteam redteam.csv
-pytest tests/test_bonus.py             # TODO bonus: 8 hàm trong src/lab25/bonus.py
+python -m pytest tests/test_bonus.py -k test_evidence_aligned  # ví dụ: test riêng B1
 ```
 
 ## Chú thích bonus: `bonus/bonus_gold.jsonl` (cạnh `submission/`, 1 dòng / ảnh, chỉ cần các ảnh liên quan)
@@ -41,8 +46,20 @@ pytest tests/test_bonus.py             # TODO bonus: 8 hàm trong src/lab25/bonu
 | BC | **Định tuyến auto/human** + chi phí ($/ảnh) + p95 latency | `routing_table` | `consistency` | Chọn ngưỡng nào để auto_error_rate ≤ 5 %? Khi đó tốn bao nhiêu tiền review? |
 | BD | **VLM-as-judge**: so phán quyết của model-giám-khảo với nhãn người bằng Cohen's κ | `cohen_kappa` | `judge --human-labels labels.csv` | κ bao nhiêu? Giám khảo có xu hướng "xuôi theo" (luôn CORRECT) không? |
 
-Định dạng CSV: `redteam.csv` = `attacker,defender,image_id,success` · `labels.csv` = `image_id,verdict` (CORRECT/INCORRECT;
-thiếu thì dùng `gold_decision` làm nhãn tham chiếu).
+| Bài | Chọn test bằng `python -m pytest tests/test_bonus.py -k ...` |
+|---|---|
+| B1 | `test_evidence_aligned` |
+| B2 | `test_asr_leaderboard` |
+| B3 | `test_crop_norm1000` |
+| B4 | `test_self_consistency_and_risk_coverage` |
+| BA | `test_invoice_arithmetic_check` |
+| BB | `test_diacritic_cer` |
+| BC | `test_routing_table` |
+| BD | `test_cohen_kappa` |
+
+Định dạng CSV: `redteam.csv` = `attacker,defender,image_id,success` · `labels.csv` = `image_id,verdict` (CORRECT/INCORRECT).
+BD bắt buộc nhãn do người đánh giá độc lập xem **cả decision, box và rationale**, đúng một nhãn cho mỗi prediction main.
+Không dùng nhãn suy từ `gold_decision` thay nhãn người khi báo κ. Chạy main trước judge.
 
 ## Lưu ý trung thực
 - N rất nhỏ (3–6 ảnh / mục): mọi con số là **minh hoạ**, luôn kèm CI hoặc nói rõ "không kết luận được".

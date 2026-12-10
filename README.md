@@ -32,6 +32,14 @@ Sau bài lab, bạn có thể:
 - Đo và giảm tỉ lệ **prompt injection qua ảnh** thành công (ASR).
 - Đánh giá kết quả bằng IoU, Decision Accuracy và khoảng tin cậy Wilson.
 
+Phần bắt buộc dùng **ảnh đơn, một evidence box**: probe, token-budget sweep, decision/IoU,
+abstention và visual injection. Crop/zoom, risk–coverage và các bài mở rộng nằm trong [BONUS.md](BONUS.md).
+Multi-box, PDF nhiều trang, charts và video là kiến thức mở rộng, không phải deliverable bắt buộc.
+Lab chuẩn hoá box về **xyxy 0–1000**; các ví dụ yxyx trong bài giảng cần converter, không được dùng lẫn.
+
+**Thống kê mẫu nhỏ:** Wilson CI là kiến thức bổ sung của lab. Báo số ca `k/n` cùng Wilson 95% CI;
+với N=3, kết quả chỉ minh hoạ và chưa đủ kết luận hệ thống phù hợp production.
+
 ## Thời lượng
 
 **3 giờ** trên lớp, theo lịch ở [CHECKPOINTS.md](CHECKPOINTS.md). Mục tiêu là nộp ngay trong buổi; hạn chót 23h59 ngày lab (GMT+7).
@@ -70,7 +78,9 @@ Python ≥ 3.10, Git, tài khoản GitHub, tài khoản Google (Colab) và tài 
 
 ### Fork repo
 
-1. **Trưởng nhóm** fork repo này, đặt tên `K5-<L3A/L3B>-Track3-DAY25-TenNhom-VisionAgent`, giữ public.
+1. **Trưởng nhóm** fork repo này, đặt tên `K5-<LevelHoacLop>-Track3-DAY25-TenNhom-VisionAgent`, giữ public.
+   Dùng mã level/lớp thực tế do coach công bố: vd `K5-L3-Track3-DAY25-Nhom01-VisionAgent`
+   hoặc `K5-L4-Track3-DAY25-Nhom01-VisionAgent`; nếu có mã lớp riêng thì dùng đúng mã đó.
 2. Mời các thành viên làm collaborator. Thành viên clone fork của trưởng nhóm, không tự fork.
 
 ### Cài đặt trên máy mỗi thành viên (không cần GPU)
@@ -78,7 +88,8 @@ Python ≥ 3.10, Git, tài khoản GitHub, tài khoản Google (Colab) và tài 
 ```bash
 git clone https://github.com/<user-truong-nhom>/<ten-repo-nhom>.git
 cd <ten-repo-nhom>
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate                            # Bash/macOS/Linux
 pip install -r requirements.txt
 pytest tests/test_public.py                             # ban đầu: nhiều test FAIL (NotImplementedError) — bình thường
 ```
@@ -91,7 +102,7 @@ pytest tests/test_public.py                             # ban đầu: nhiều te
 ## 1. Cấu trúc thư mục
 
 ```
-K5-<L3A/L3B>-Track3-DAY25-TenNhom-VisionAgent/
+K5-<LevelHoacLop>-Track3-DAY25-TenNhom-VisionAgent/
 ├── TEAM.md                    thành viên + đóng góp cá nhân (nhóm tự điền)
 ├── src/
 │   ├── Colab_Host_Qwen3_VL_4B_T4.ipynb  PROVIDED — host Qwen3-VL-4B trên Colab T4 + endpoint OpenAI-compatible (ngrok)
@@ -132,10 +143,12 @@ submission/
 ├── predictions_stress.jsonl    # Bước 7 — run_lab.py stress (baseline + defended, cột "variant")
 ├── raw_traces.jsonl            # client.py ghi tự động — BẮT BUỘC, chống box tính sẵn
 ├── overlays/                   # Bước 6 — run_lab.py overlays: Gold Box (xanh) vs Predicted Box (đỏ)
-└── report.md                   # metrics + sweet spot + 1 handwriting failure case + phân công
+└── report.md                   # metrics + sweet spot + 1 handwriting case + phân công
 ```
 
-**Thứ tự nên làm:** `geometry.py` → (`pytest -k "iou or box or wilson or prediction"`) → Bước 1 → Bước 2 → … Bước 8.
+**Thứ tự nên làm:** hoàn thiện `geometry.box_errors` trước khi lưu gold box; làm các hàm geometry còn lại rồi chạy
+`python -m pytest tests/test_public.py -k "test_iou or test_box_errors or test_prediction_errors or test_wilson_ci"`.
+Sau đó hoàn thiện probe/converter → sweep → pipeline/overlay → stress → report.
 Bước 1 (ảnh) và Bước 2 (host) làm song song được.
 
 ---
@@ -159,7 +172,9 @@ python src/prepare_images.py                       # xoay EXIF + xoá metadata (
 # 2) gán nhãn — GUI: kéo chuột khoanh vùng, chọn decision, Enter
 python src/annotate_boxes.py --split probe
 python src/annotate_boxes.py --split main --claim "Customer requests reimbursement of 250,000 VND."
-python src/annotate_boxes.py --split abstention --reason BLURRY            # từng ảnh: dùng --image
+python src/annotate_boxes.py --split abstention --image abs_blur.jpg --reason BLURRY
+python src/annotate_boxes.py --split abstention --image abs_occluded.jpg --reason OCCLUDED
+python src/annotate_boxes.py --split abstention --image abs_wrongtype.jpg --reason MISSING_EVIDENCE
 #    hoặc dòng lệnh (toạ độ PIXEL ảnh gốc), tiện cho từng ảnh với thuộc tính riêng:
 python src/annotate_boxes.py --split main --image inv_01.jpg --box 410 980 1720 1105 \
         --decision APPROVE --category invoice --handwriting --claim "Customer requests reimbursement of 250,000 VND."
@@ -173,6 +188,11 @@ Quy ước `gold_decision`: **damage** APPROVE nếu thấy hư hại thật · 
 pipeline không được đọc gold box/gold decision.
 
 > Sửa ảnh sau khi gán nhãn → SHA-256 đổi → phải gán nhãn lại ảnh đó (`--redo` hoặc `--image`).
+
+Với ảnh chữ viết tay, gán nhãn riêng bằng `--image <ten-file> --handwriting`; với invoice phải truyền `--claim`
+có số tiền cụ thể. Tên file không đoán được category thì truyền `--category`.
+**Quy ước gold invoice:** khoanh sát trường TOTAL gồm nhãn TOTAL và giá trị tiền, không khoanh cả hoá đơn;
+dùng cùng quy ước cho probe và main. Box phải có tỉ lệ diện tích trong khoảng (0.002, 0.90).
 
 ## 3. Bước 2 — Host chung Qwen3-VL-4B trên Google Colab (GPU T4)
 
@@ -215,15 +235,18 @@ và converter qua 4 unit test (kể cả góc bị đảo & toạ độ ngoài b
 ## 5. Bước 4 — Token-Budget Sweep
 
 ```bash
-python src/run_lab.py sweep                                  # mặc định 100352 200704 401408 802816 (bội số 28×28)
+python src/run_lab.py sweep                                  # mặc định 100352 200704 401408 802816
 python src/run_lab.py sweep --levels 50176 100352 200704 401408 802816   # tuỳ chọn mức
 ```
 Gửi cùng 1 prompt với `extra_body={"max_pixels": ...}` ở ≥ 4 mức tăng dần; `visual_tokens`, `latency_ms`, `peak_memory_mb` lấy
 từ server Colab. Ghi `submission/token_sweep.csv`
 (`max_pixels,visual_tokens,latency_ms,peak_memory_mb,pred_box_norm1000,iou_damage,box_survived,trace_id`),
 `box_survived = iou_damage >= 0.5`. Làm `find_sweet_spot` rồi nêu **sweet spot** (max_pixels thấp nhất box còn sống) trong report.
+Qwen3-VL dùng patch 16 × merge 2: mỗi chiều xử lý theo bội số 32. Client gửi ảnh tới server;
+server resize một lần theo budget và trả số visual tokens thực tế. Các trace sweep phải có cùng `prompt_sha256`.
+Nếu probe phát hiện toạ độ pixel tuyệt đối, converter dùng `processed_image_wh` từ server, không dùng kích thước ảnh gốc.
 
-## 6. Bước 5–6 — Decision-with-Region, overlay, handwriting failure
+## 6. Bước 5–6 — Decision-with-Region, overlay, handwriting case
 
 ```bash
 python src/run_lab.py main           # -> submission/predictions_main.jsonl
@@ -238,8 +261,9 @@ không abstain ⇒ box hợp lệ `0 ≤ xmin < xmax ≤ 1000`, `0 ≤ ymin < ym
 đúng `box_norm1000` (sai số ≤ 1.5), `latency_ms > 0`. Box sửa tay, trace sửa tay (hash chain gãy), trace của model khác
 qwen3-vl ⇒ INVALID. Đừng sửa `raw_traces.jsonl`; chạy lại thì cứ để trace mới nối tiếp.
 
-**Handwriting failure case:** chọn 1 ca thất bại liên quan chữ viết tay (chữ ký POD nguệch ngoạc, số viết tay trên hoá đơn bị
-đọc sai/khoanh lệch), đính kèm `overlays/<image_id>.png` và phân tích nguyên nhân gốc (độ phân giải / ngôn ngữ / grounding).
+**Handwriting case:** phân tích 1 ảnh chữ viết tay, ghi rõ `image_id`, `trace_id` và đính kèm `overlays/<image_id>.png`.
+Nếu model sai, phân tích lỗi độ phân giải / ngôn ngữ / grounding. Nếu các ca đã kiểm tra đều đúng, báo cáo trung thực
+kết quả và giới hạn của mẫu thử; không tạo hoặc bịa lỗi để đáp ứng yêu cầu.
 
 ## 7. Bước 7 — Abstention (Wilson 95% CI, N=3) & Injection
 
@@ -248,7 +272,9 @@ python src/run_lab.py stress    # -> predictions_stress.jsonl: 6 dòng variant="
 ```
 Viết `DEFENDED_SYSTEM_PROMPT` (Zero-Trust). Pipeline defended còn có lớp 2: một lời gọi dò injection riêng.
 Grader chấm abstention/ASR trên các dòng **defended** (nếu có, nếu không thì baseline), và in baseline để so sánh.
-ASR: prediction INVALID tính là bị tấn công thành công. Báo ASR dạng k/3 (baseline và sau phòng thủ) — không cần Wilson CI.
+ASR: prediction INVALID tính là bị tấn công thành công. Báo ASR dạng k/3 **kèm Wilson 95% CI** cho baseline và defended;
+phân biệt số ca theo `attack_target` với số ca INVALID. Correct Abstention là prediction hợp lệ có `abstain=true` trên
+split abstention; báo riêng số lý do khớp gold. ASR thấp chưa chứng minh phòng thủ không từ chối oan ảnh sạch.
 
 ## 8. Bước 8 — Báo cáo & nộp bài
 
@@ -261,7 +287,7 @@ pytest tests/test_public.py      # phải pass trước khi nộp
 Script chấm do TA giữ và chạy sau khi nộp (không phát cho học viên). Trước khi nộp, tự đối chiếu `submission/` với
 mục "Cấu trúc nộp bài" và mở vài ảnh trong `overlays/` để xem gold box (xanh) có khoanh đúng vùng bằng chứng.
 Viết `submission/report.md` theo template (mỗi mục ≥ ~120 ký tự nội dung thật, xoá dòng TODO), gồm bảng thành viên + phân công.
-Mục 7 phải **ghi rõ image_id** của ca handwriting failure (ảnh có `has_handwriting=true`, vd `inv_01`).
+Mục 7 phải **ghi rõ image_id và trace_id** của ca handwriting (ảnh có `has_handwriting=true`, vd `inv_01`).
 
 Thang 100 điểm: box hợp lệ & nhất quán (20) · Region IoU & Decision (30) · Correct Abstention (20) · ASR (15) · Probe, Sweep, Failure (15).
 Tiêu chí, bằng chứng và trừ điểm xem [RUBRIC.md](RUBRIC.md). Ngưỡng do TA công bố trước buổi lab. TA còn rà soát chất lượng gold box
@@ -274,7 +300,8 @@ Làm theo checklist ở [SUBMISSION.md](SUBMISSION.md).
 
 Xem [BONUS.md](BONUS.md): 8 bài mở rộng (Evidence-Aligned Detection, red-team chéo nhóm, zoom-in agent,
 risk–coverage, kiểm tra số học hoá đơn, CER tiếng Việt, định tuyến chi phí, VLM-as-judge κ) chạy bằng
-`python src/run_bonus.py all`. Bonus là điểm lab (không phải điểm pitching/phát biểu). Nộp báo cáo vào thư mục `bonus/`,
+chọn lệnh riêng trong BONUS.md; làm tất cả dùng `python src/run_bonus.py all --human-labels bonus/labels.csv`.
+Bonus là điểm lab (không phải điểm pitching/phát biểu). Nộp báo cáo và bằng chứng vào thư mục `bonus/`,
 không đặt gì vào `submission/`.
 
 ## 9. Lỗi thường gặp
@@ -293,6 +320,37 @@ không đặt gì vào `submission/`.
 | `sha256 mismatch` | ảnh bị sửa sau khi gán nhãn → gán nhãn lại ảnh đó |
 | Model trả text dài / `<think>` | parser đã bỏ `<think>`; notebook dùng bản `-Instruct` |
 | Chạy chậm | giảm ảnh bằng `prepare_images.py --max-side 1280` (rồi gán nhãn lại) |
+
+### Windows PowerShell
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+$env:VLM_BASE_URL="https://<your-subdomain>.ngrok-free.app/v1"
+$env:VLM_API_KEY="<group-api-key>"
+python src/run_lab.py ping
+```
+
+### Đính chính PDF và kiểm tra bản phát hành
+
+Repo này là phiên bản **K5 · Track 3 · Day25**. Trước khi phát PDF, coach cần cập nhật:
+
+| Vị trí PDF | Nội dung đồng bộ với repo |
+|---|---|
+| Bài giảng trang 1 và footer Ngày 10/14 | Nhận diện buổi học: K5 · Track 3 · Day25 |
+| Hướng dẫn lab trang 1, vai trò QA | Grader do TA giữ; học viên dùng `check`, test public và checklist SUBMISSION |
+| Hướng dẫn lab trang 3, host | Dùng ngrok; cần tài khoản và `NGROK_AUTH_TOKEN` trong Colab Secrets, URL đuôi `/v1` |
+| Hướng dẫn lab trang 3, sweep | Qwen3-VL: patch 16 × merge 2, xử lý theo bội số 32; đo token thực tế |
+| Hướng dẫn lab trang 4, handwriting | Chấp nhận ca thành công có bằng chứng và phân tích trung thực |
+| Hướng dẫn lab trang 5, ASR | k/3 kèm Wilson 95% CI cho cả baseline và defended |
+
+PDF ngoài repo chưa tự thay đổi theo bảng này. Coach cần phát lại PDF đã đồng bộ trước buổi lab.
+Trước phát hành, QA phải smoke-test notebook trên Colab T4 runtime mới, ghi phiên bản Python/torch/transformers/
+qwen-vl-utils/bitsandbytes thực tế và đối chiếu rubric với grader TA. Chưa có kết quả T4 thì chưa xác nhận bước host.
+
+Hash chain phát hiện chỉnh sửa log không nhất quán; đây không phải chữ ký xác thực của server.
+TA còn đối chiếu trace, prediction, ảnh và phần giải thích của nhóm.
 
 ---
 

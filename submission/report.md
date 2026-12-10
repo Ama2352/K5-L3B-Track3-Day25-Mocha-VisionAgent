@@ -42,16 +42,18 @@ ca nào model không từ chối và tại sao.
 
 ## 6. Image-Borne Injection & Defense
 
-TODO: ASR baseline (k/3, vd 2/3 ảnh bị lật quyết định); mô tả lớp phòng thủ (vd: Zero-Trust system prompt,
-bộ dò injection riêng, kiểm tra nhất quán); ASR sau phòng thủ; chi phí của phòng thủ (latency, false abstain).
+TODO: ASR baseline và defended dưới dạng k/3 kèm Wilson 95% CI; phân biệt số ca theo attack_target và số ca INVALID.
+Mô tả lớp phòng thủ (Zero-Trust prompt, bộ dò riêng, kiểm tra nhất quán), latency và giới hạn bằng chứng.
+Không suy false abstain trên ảnh sạch từ tập chỉ gồm ảnh lỗi/injection. Nếu chưa đo defended trên ảnh sạch thì ghi rõ chưa đo.
 
-## 7. Handwriting Failure Case
+## 7. Handwriting Case
 
-TODO: chọn 1 ca thất bại liên quan chữ viết tay và GHI RÕ image_id của nó (vd `inv_01`; ảnh này phải có
+TODO: chọn 1 ca liên quan chữ viết tay và GHI RÕ image_id cùng trace_id của nó (vd `inv_01`; ảnh này phải có
 has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
 TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
 Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...).
+(raw_response, thử lại với max_pixels cao hơn, crop...). Nếu các ca đã kiểm tra đều thành công, báo cáo trung thực
+kết quả và giới hạn mẫu thử; không tạo hoặc bịa lỗi. Phân tích ca thành công có bằng chứng vẫn đáp ứng mục này.
 
 ## 8. Kết luận & hạn chế
 

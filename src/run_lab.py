@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from client import VLMClient  # noqa: E402
 from lab25.constants import DEFAULT_SWEEP_LEVELS, SPLIT_COUNTS, SPLITS  # noqa: E402
 from lab25.geometry import box_errors  # noqa: E402
-from lab25.io_utils import (abs_image_path, group_info_errors, has_exif_rotation, image_size,  # noqa: E402
+from lab25.io_utils import (abs_image_path, gold_schema_errors, group_info_errors, has_exif_rotation, image_size,  # noqa: E402
                             is_synthetic, list_split_images, load_gold, read_jsonl, sha256_file, write_jsonl)
 from lab25.metrics import compute_metrics, metrics_markdown  # noqa: E402
 from lab25.overlay import draw_overlay  # noqa: E402
@@ -49,18 +49,28 @@ def load_converter(submission: Path):
     return mod
 
 
-def cmd_check(sub: Path) -> bool:
-    gold = load_gold(sub)
+def cmd_check(sub: Path, *, allow_synthetic: bool = False) -> bool:
+    try:
+        gold = load_gold(sub)
+    except (ValueError, OSError) as e:
+        print(f"  !! gold.jsonl: {e}")
+        return False
     ok = True
     gerr = group_info_errors(sub / "group_info.json")
     print(f"  {'!! ' if gerr else 'OK '}group_info.json {'; '.join(gerr)}")
     ok &= not gerr
+    schema_errors = gold_schema_errors(gold)
+    for error in schema_errors:
+        print(f"  !! {error}")
+    if schema_errors:
+        return False
     print(f"gold.jsonl: {len(gold)} dòng")
     shas = {}
     for split in SPLITS:
         imgs = list_split_images(sub, split)
         labeled = [g for g in gold.values() if g.get("split") == split]
-        flag = "OK " if len(labeled) == SPLIT_COUNTS[split] == len(imgs) else "!! "
+        matched = {p.resolve() for p in imgs} == {abs_image_path(sub, g).resolve() for g in labeled}
+        flag = "OK " if len(labeled) == SPLIT_COUNTS[split] == len(imgs) and matched else "!! "
         ok &= flag == "OK "
         print(f"  {flag}{split:<11} ảnh={len(imgs)}  gold={len(labeled)}  (cần {SPLIT_COUNTS[split]})")
     for g in gold.values():
@@ -77,6 +87,7 @@ def cmd_check(sub: Path) -> bool:
             print(f"  !! {g['image_id']}: còn EXIF rotation — chạy src/prepare_images.py"); ok = False
         if is_synthetic(p):
             print(f"  ~~ {g['image_id']}: ảnh SYNTHETIC (chỉ để chạy thử, không được nộp)")
+            ok &= allow_synthetic
         if g.get("gold_box_norm1000") and box_errors(g["gold_box_norm1000"]):
             print(f"  !! {g['image_id']}: gold box lỗi {box_errors(g['gold_box_norm1000'])}"); ok = False
         if (g.get("width"), g.get("height")) != image_size(p):
@@ -104,7 +115,10 @@ def cmd_report(sub: Path, outputs: Path, iou_threshold: float):
     import csv
     sweep_csv = sub / "token_sweep.csv"
     if sweep_csv.exists():
-        rows = list(csv.DictReader(sweep_csv.open()))
+        with sweep_csv.open(encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        if not rows:
+            raise ValueError("token_sweep.csv không có dòng dữ liệu.")
         md += "\n### Token-Budget Sweep\n\n| " + " | ".join(rows[0].keys()) + " |\n|" + "---|" * len(rows[0]) + "\n"
         md += "\n".join("| " + " | ".join(r.values()) + " |" for r in rows)
         md += f"\n\n- Sweet spot (max_pixels thấp nhất box còn sống): **{find_sweet_spot(rows)}**\n"
@@ -167,8 +181,8 @@ def main(argv=None):
     conv = load_converter(sub)
 
     steps = ["probe", "sweep", "main", "stress"] if a.step == "all" else [a.step]
-    if a.step == "all" and not cmd_check(sub):
-        print("(tiếp tục dù check còn lỗi)")
+    if a.step == "all" and not cmd_check(sub, allow_synthetic=(a.backend == "mock")):
+        return 1
     c = client()
     for step in steps:
         print(f"== {step} ({c.model})")

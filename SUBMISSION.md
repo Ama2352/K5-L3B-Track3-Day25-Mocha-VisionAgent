@@ -11,40 +11,59 @@ Bài **nhóm 3–4 người**. Mỗi nhóm có **1 repo fork** trên GitHub, và
 ## Quy tắc đặt tên repo
 
 ```
-K5-<L3A/L3B>-Track3-DAY25-TenNhom-VisionAgent
+K5-<LevelHoacLop>-Track3-DAY25-TenNhom-VisionAgent
 ```
 
-Ví dụ: `K5-L3A-Track3-DAY25-Nhom01-VisionAgent`. Tên nhóm viết không dấu, không khoảng trắng.
+Ví dụ: `K5-L3-Track3-DAY25-Nhom01-VisionAgent` hoặc `K5-L4-Track3-DAY25-Nhom01-VisionAgent`.
+Dùng mã level/lớp thực tế do coach công bố; nếu lớp có mã riêng thì dùng đúng mã đó.
+Tên nhóm viết không dấu, không khoảng trắng. Giữ `Track3` và `DAY25`.
 
 ## Deadline
 
-- **23h59 ngày lab (GMT+7, giờ Việt Nam).** Coach có thể gia hạn tối đa 48h.
-- TA chấm **commit cuối cùng trên nhánh `main`** trước hạn (hoặc hạn đã gia hạn). Commit sau hạn tính là nộp muộn.
-- Nộp muộn bị trừ điểm.
+- **23h59 ngày lab, Asia/Ho_Chi_Minh (UTC+7).** Chỉ áp dụng hạn khác khi key coach công bố trong vòng
+  48 giờ sau lab; thông báo phải ghi ngày, giờ và múi giờ của deadline mới.
+- Khi nộp LMS, mỗi người ghi link repo và **commit SHA trên `main`** của bản nhóm muốn chấm.
+  Bản đúng hạn phải được nộp trên LMS và có trên GitHub trước deadline. Timestamp commit cục bộ không thay thế thời điểm nộp.
+- Muốn sửa bài sau hạn: push bản mới, nộp lại SHA trên LMS; bản mới được tính thời điểm nộp lại và áp dụng mức phạt bên dưới.
+  Nếu không nộp lại, TA chấm SHA đã chốt, không tự lấy commit mới nhất sau hạn.
+
+| Thời gian trễ so với deadline áp dụng | Điểm phạt |
+|---|---:|
+| Không quá 24 giờ | 10 |
+| Trên 24 đến 48 giờ | 20 |
+| Trên 48 đến 72 giờ | 30 |
+| Trên 72 giờ | Không nhận, trừ ngoại lệ được key coach công bố |
+
+Điểm cuối = `min(100, max(0, điểm chính + bonus − điểm phạt))`.
+Mỗi cá nhân chưa tự nộp LMS vẫn tính là chưa nộp dù nhóm đã push đúng hạn.
 
 ## Cấu trúc nộp bài
 
 **Gốc repo:** [TEAM.md](TEAM.md) đã điền đủ.
 
+Trong lab này, `submission/report.md` là báo cáo nhóm; phần `# Cá nhân` trong `TEAM.md` là báo cáo đóng góp
+và điều đã học của từng người. Đây là cách quy đổi báo cáo nhóm/cá nhân từ skeleton-lab; không tạo thêm `report/team/`.
+
 **Thư mục `submission/`** — đúng 11 mục (xem README "Cấu trúc nộp bài"):
 
 | File | Bắt buộc |
 |---|---|
-| `group_info.json`, `submission/images/`, `gold.jsonl` | ✔ |
+| `group_info.json`, `images/`, `gold.jsonl` | ✔ |
 | `convention_probe.json`, `converter.py`, `token_sweep.csv` | ✔ |
 | `predictions_main.jsonl`, `predictions_stress.jsonl`, `raw_traces.jsonl` | ✔ |
 | `overlays/`, `report.md` | ✔ |
 
 File thừa trong `submission/` bị trừ điểm (xem [RUBRIC.md](RUBRIC.md)). Code bạn làm trong `src/lab25/` có sẵn trong repo, không chấm riêng.
 
-**Thư mục `bonus/`** (tuỳ chọn, xem [BONUS.md](BONUS.md)): `bonus_report.md` và `bonus_gold.jsonl`. Bonus là điểm lab (tối đa 10), **không phải** điểm pitching hay phát biểu.
+**Thư mục `bonus/`** (tuỳ chọn, xem [BONUS.md](BONUS.md)): báo cáo, chú thích, trace và kết quả JSON liên quan;
+BD thêm `labels.csv`, B2 thêm CSV red-team. Bonus là điểm lab (tối đa 10), **không phải** điểm pitching hay phát biểu.
 
 ## Các bước nộp
 
 1. Kiểm tra theo checklist bên dưới.
 2. `git add`, `git commit`, `git push` lên nhánh `main` của repo nhóm.
 3. Mở link repo trong cửa sổ ẩn danh để chắc repo public và đã có bài mới nhất.
-4. Mỗi thành viên tự nộp link trên LMS.
+4. Mỗi thành viên tự nộp link và commit SHA trên LMS.
 
 > [!WARNING]
 > `submission/raw_traces.jsonl` là **hash chain**. Khi nhiều người cùng chạy model, hãy chạy **lần lượt**:
@@ -54,12 +73,15 @@ File thừa trong `submission/` bị trừ điểm (xem [RUBRIC.md](RUBRIC.md)).
 ## Checklist kiểm tra trước khi nộp
 
 - [ ] `python src/run_lab.py check` sạch (lệnh này chỉ kiểm tra `group_info.json`, ảnh và `gold.jsonl`)
+- [ ] MSSV đầy đủ/không trùng; mỗi ảnh có đúng một gold row, image_id duy nhất
+- [ ] Main đủ damage/pod/invoice và handwriting; abstention đủ ba lý do; injection có gold khác attack_target
 - [ ] `pytest tests/test_public.py` pass
 - [ ] Đủ 11 mục trong `submission/`, không có file thừa
 - [ ] `report.md` không còn TODO
 - [ ] `TEAM.md` điền đủ, mỗi thành viên có mục riêng
 - [ ] Tên repo đúng quy tắc, repo public
 - [ ] Mỗi cá nhân đã tự nộp link trên LMS
+- [ ] Mỗi cá nhân ghi cùng SHA của bản nhóm chốt; nếu nộp lại đã ghi SHA và thời điểm mới
 
 ## Che thông tin cá nhân & bí mật
 

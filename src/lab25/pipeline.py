@@ -84,7 +84,8 @@ def decide(client, gold_row: dict, submission: str | Path, converter, variant: s
     res = client.chat(system, user, image_path=path, stage=stage, image_id=g["image_id"])
     total_latency += res["latency_ms"]
     raw_box = extract_raw_box(res["text"])
-    box = converter.to_standard_box(raw_box, w, h) if raw_box else None
+    box_w, box_h = res.get("processed_image_wh") or (w, h)
+    box = converter.to_standard_box(raw_box, box_w, box_h) if raw_box else None
     out = enforce_consistency(extract_fields(res["text"]), box)
     return {"image_id": g["image_id"], "category": category, **{k: out[k] for k in (
         "decision", "abstain", "abstain_reason", "box_norm1000", "rationale")},

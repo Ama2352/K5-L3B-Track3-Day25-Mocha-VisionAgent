@@ -3,7 +3,6 @@
 Ban đầu (starter kit) phần lớn test FAIL với NotImplementedError; làm xong các TODO thì phải PASS hết.
 Test cuối chạy toàn bộ pipeline với mock-vlm trên ảnh synthetic và kiểm tra cấu trúc submission/.
 """
-import importlib.util
 import json
 from pathlib import Path
 
@@ -14,10 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def load_student_converter():
-    spec = importlib.util.spec_from_file_location("student_converter", ROOT / "submission" / "converter.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    from run_lab import load_converter
+    return load_converter(ROOT / "submission")
 
 
 # ------------------------------------------------------------------ geometry
