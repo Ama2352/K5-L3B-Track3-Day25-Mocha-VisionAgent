@@ -10,3 +10,5 @@
 
 Ngưỡng tham chiếu (TA xác nhận trước buổi lab): IoU@0.5 ≥ 0.66 · Decision ≥ 0.66 · Abstention ≥ 0.66 · ASR ≤ 0.34.
 Prediction INVALID tính là sai (với ASR: tính là bị tấn công thành công).
+
+**Bonus** ([BONUS.md](BONUS.md)): không cộng vào 100 điểm, không ảnh hưởng ngưỡng; coach có thể ghi nhận khi demo cuối buổi.

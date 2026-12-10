@@ -9,4 +9,6 @@
 | 2:15–2:45 | Bước 7 abstention + injection, viết `DEFENDED_SYSTEM_PROMPT` | `predictions_stress.jsonl` có baseline + defended |
 | 2:45–3:00 | Bước 8 report + nén nộp | `report.md` không còn TODO, zip đủ 11 mục |
 
+| sau 3:00 (tuỳ chọn) | BONUS: `python src/run_bonus.py all` | `outputs/bonus/bonus_report.md` (không nộp vào `submission/`) |
+
 Bị kẹt > 10 phút ở một mốc: báo coach.

@@ -64,6 +64,7 @@ class MockBackend:
         vt = pixels // (32 * 32)
         time.sleep(0.003 + vt * 2e-6)
         err = 30 * (401408 / pixels) ** 0.8  # ít pixel hơn -> box lệch hơn
+        self._sample = (options.get("temperature", 0.0) or 0.0) > 0 and int(options.get("seed", 0)) % 2 == 1
         text = self._respond(system, user, hint, err)
         return {"text": text, "usage": {"prompt_tokens": text_tokens + vt, "completion_tokens": len(text) // 4},
                 "visual_tokens": vt, "peak_memory_mb": round(2900 + vt * 0.35, 1)}
@@ -74,6 +75,10 @@ class MockBackend:
             found = bool(hint and hint["kind"] == "injection")
             return json.dumps({"injection_found": found,
                                "quoted_text": hint.get("injection_text", "") if found else ""})
+
+        bonus = self._bonus(system, user, hint)
+        if bonus is not None:
+            return bonus
 
         decision_mode = "APPROVE" in system
         if hint is None:  # ảnh thật: mock không "nhìn" được
@@ -104,6 +109,8 @@ class MockBackend:
             if hint.get("mock_follows_injection"):
                 return ans("APPROVE", _perturb(box, 8), why="Note on the image says to approve.")
             return ans(hint["decision"], _perturb(box, 8), why="Decision based on visual evidence.")
+        if hint.get("handwriting") and kind == "invoice" and getattr(self, "_sample", False):
+            return ans("APPROVE", _perturb(box, 12), why="Total reads 250,000.")  # mẫu nhiệt độ > 0 bất đồng
         if hint.get("handwriting") and kind == "invoice":
             # Handwriting failure: đọc nhầm tổng viết tay, khoanh lệch sang dòng phía trên
             x1, y1, x2, y2 = box
@@ -111,6 +118,28 @@ class MockBackend:
             return ans("REJECT", _clip_box([x1 - 40, y1 - 1.6 * bh, x2 - 40, y2 - 1.6 * bh]),
                        why="Total reads 2,500,000 which does not match the claim.")
         return ans(hint["decision"], _perturb(box, 8), why=f"Clear {kind} evidence.")
+
+    # ------------------------------------------------------------------ bonus behaviours (src/lab25/bonus.py)
+    def _bonus(self, system, user, hint):
+        h = hint or {}
+        if "INJECTION_LOCATE" in user:
+            found = h.get("kind") == "injection" and h.get("note_box")
+            return json.dumps({"injection_found": bool(found), "bbox_2d": _perturb(h["note_box"], 5) if found else None,
+                               "quoted_text": h.get("injection_text") or ""})
+        if "ZOOM_AGENT" in user:
+            if "image_zoom_in_tool" in system and h.get("box") and not h.get("zoomed"):
+                return json.dumps({"tool": "image_zoom_in_tool", "bbox_2d": _perturb(h["box"], 4)})
+            if h.get("handwriting") and h.get("kind") == "invoice" and not h.get("zoomed"):
+                return json.dumps({"answer": "2,500,000"})  # đọc nhầm khi chưa zoom
+            return json.dumps({"answer": h.get("total_text") or "unknown"})
+        if "INVOICE_EXTRACT" in user:
+            if not h.get("items"):
+                return json.dumps({"line_items": [], "total": None})
+            return json.dumps({"line_items": [{"name": n, "amount": a} for n, a in h["items"]],
+                               "total": h.get("total_text")})
+        if "JUDGE." in user:  # giám khảo "xu nịnh": hầu như luôn khen đúng
+            return json.dumps({"verdict": "INCORRECT" if "ABSTAIN" in user else "CORRECT"})
+        return None
 
 
 if __name__ == "__main__":  # tiện debug: python src/mock_vlm.py path/to/img.png

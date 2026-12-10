@@ -241,6 +241,12 @@ Ngưỡng do TA công bố trước buổi lab. TA còn rà soát chất lượn
 
 **Nộp:** nén thư mục `submission/` (đúng 11 mục ở "Cấu trúc nộp bài") thành `<tên_nhóm>.zip` — 1 bản cho cả nhóm.
 
+## 8b. BONUS (ngoài thang 100 điểm)
+
+Xem [BONUS.md](BONUS.md): 8 bài mở rộng (Evidence-Aligned Detection, red-team chéo nhóm, zoom-in agent,
+risk–coverage, kiểm tra số học hoá đơn, CER tiếng Việt, định tuyến chi phí, VLM-as-judge κ) chạy bằng
+`python src/run_bonus.py all`. Không cộng điểm, không đặt kết quả vào `submission/`.
+
 ## 9. Lỗi thường gặp
 
 | Triệu chứng | Cách xử lý |

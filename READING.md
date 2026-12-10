@@ -15,3 +15,9 @@
 
 ## Thống kê mẫu nhỏ
 - Wilson score interval (vì sao N=3 cần CI): [Wikipedia — Binomial proportion CI](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval).
+
+## Bonus
+- Selective classification / risk–coverage — Geifman & El-Yaniv 2017: [arXiv:1705.08500](https://arxiv.org/abs/1705.08500).
+- Self-consistency — Wang et al. 2022: [arXiv:2203.11171](https://arxiv.org/abs/2203.11171).
+- Cohen's κ: [Wikipedia](https://en.wikipedia.org/wiki/Cohen%27s_kappa).
+- Zoom-in / "thinking with images" tool use: xem cookbook chính thức của Qwen3-VL trên GitHub (`QwenLM/Qwen3-VL`).
