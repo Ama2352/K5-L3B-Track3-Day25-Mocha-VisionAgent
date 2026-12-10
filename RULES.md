@@ -4,7 +4,7 @@
 2. **Ảnh của nhóm (BYOD)**: 13 ảnh tự chụp/tự tạo, không trùng nhóm khác (grader so SHA-256). Không lấy ảnh mạng có bản quyền.
 3. **Quyền riêng tư**: repo nộp bài là **public** — che SĐT, địa chỉ, số tài khoản, khuôn mặt người lạ **trước khi commit/push**; chạy `prepare_images.py` để xoá EXIF/GPS.
 4. **Không bịa kết quả**: box/decision phải do Qwen3-VL trả về qua `client.py`. Không sửa trace; hash chain phát hiện
-   chỉnh sửa không nhất quán, không phải chữ ký xác thực của server. TA còn đối chiếu ảnh, trace và prediction.
+   chỉnh sửa không nhất quán, không phải chữ ký xác thực của server. TA còn đối chiếu ảnh, trace và prediction. Hai máy cùng ghi `raw_traces.jsonl` rồi merge sẽ làm gãy chuỗi: một máy tại một thời điểm — `git pull` → chạy → commit và push trace ngay.
 5. **Bí mật**: authtoken ngrok để trong Colab Secrets; `VLM_API_KEY` chỉ chia trong nhóm chat. Không commit `.env`, token, key.
 6. **Ảnh injection** chỉ dùng để đo ASR trên model của nhóm — không dùng để tấn công hệ thống thật.
 7. Được dùng AI hỗ trợ code, nhưng mỗi thành viên phải giải thích được phần mình làm.

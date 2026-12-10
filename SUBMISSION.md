@@ -44,7 +44,7 @@ Mỗi cá nhân chưa tự nộp LMS vẫn tính là chưa nộp dù nhóm đã 
 Trong lab này, `submission/report.md` là báo cáo nhóm; phần `# Cá nhân` trong `TEAM.md` là báo cáo đóng góp
 và điều đã học của từng người. Đây là cách quy đổi báo cáo nhóm/cá nhân từ skeleton-lab; không tạo thêm `report/team/`.
 
-**Thư mục `submission/`** — đúng 11 mục (xem README "Cấu trúc nộp bài"):
+**Thư mục `submission/`** — đúng 11 mục ở cấp thư mục này (xem README "Cấu trúc nộp bài"). `report.md` bên trong có mục 0–8; đó không phải 11 file:
 
 | File | Bắt buộc |
 |---|---|
@@ -53,7 +53,7 @@ và điều đã học của từng người. Đây là cách quy đổi báo c�
 | `predictions_main.jsonl`, `predictions_stress.jsonl`, `raw_traces.jsonl` | ✔ |
 | `overlays/`, `report.md` | ✔ |
 
-File thừa trong `submission/` bị trừ điểm (xem [RUBRIC.md](RUBRIC.md)). Code bạn làm trong `src/lab25/` có sẵn trong repo, không chấm riêng.
+File hoặc thư mục nằm ngang hàng với 11 mục đó là file thừa, bị trừ một nửa điểm mục 1 (xem [RUBRIC.md](RUBRIC.md)). Ảnh trong `images/<split>/` và PNG trong `overlays/` không tính thêm mục. `submission/__pycache__/` (dễ xuất hiện sau khi import `converter.py`) là file thừa — xoá trước khi commit. Code trong `src/lab25/` có sẵn trong repo, không chấm riêng.
 
 **Thư mục `bonus/`** (tuỳ chọn, xem [BONUS.md](BONUS.md)): báo cáo, chú thích, trace và kết quả JSON liên quan;
 BD thêm `labels.csv`, B2 thêm CSV red-team. Bonus là điểm lab (tối đa 10), **không phải** điểm pitching hay phát biểu.
@@ -74,10 +74,10 @@ BD thêm `labels.csv`, B2 thêm CSV red-team. Bonus là điểm lab (tối đa 1
 
 - [ ] `python src/run_lab.py check` sạch (lệnh này chỉ kiểm tra `group_info.json`, ảnh và `gold.jsonl`)
 - [ ] MSSV đầy đủ/không trùng; mỗi ảnh có đúng một gold row, image_id duy nhất
-- [ ] Main đủ damage/pod/invoice và handwriting; abstention đủ ba lý do; injection có gold khác attack_target
+- [ ] Main đủ damage/pod/invoice, ≥ 1 ảnh `has_handwriting=true`, claim hoá đơn có số tiền; abstention đủ ba lý do; injection có gold khác attack_target
 - [ ] `pytest tests/test_public.py` pass
-- [ ] Đủ 11 mục trong `submission/`, không có file thừa
-- [ ] `report.md` không còn TODO
+- [ ] Đúng 11 mục trong `submission/`, không có `__pycache__` hay file thừa cùng cấp
+- [ ] `report.md` hết chữ TODO (mục 0–8), mục 7 ghi `image_id` chữ viết tay
 - [ ] `TEAM.md` điền đủ, mỗi thành viên có mục riêng
 - [ ] Tên repo đúng quy tắc, repo public
 - [ ] Mỗi cá nhân đã tự nộp link trên LMS
