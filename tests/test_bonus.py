@@ -129,6 +129,16 @@ def test_som_ids_to_box():
     assert B.som_ids_to_box(["6"]) == [250, 250, 500, 500]
     assert B.som_ids_to_box([0, 17, "x", None]) is None
     assert B.som_ids_to_box([]) is None
+    assert B.som_ids_to_box(6) is None and B.som_ids_to_box("16") is None
+    assert B.som_oracle_iou([240, 250, 500, 500]) > 0.95  # chọn đúng ô 6, không phải mọi ô chạm gold
+
+
+def test_laplacian_variance_not_clipped():
+    from PIL import Image
+    def checker(hi):
+        im = Image.new("L", (32, 32)); im.putdata([hi if (x + y) % 2 else 0 for y in range(32) for x in range(32)])
+        return B.laplacian_variance(im)
+    assert checker(255) > 3 * checker(95)  # tương phản cao phải cho độ nét cao hơn hẳn, không bão hoà
 
 
 def test_laplacian_variance():

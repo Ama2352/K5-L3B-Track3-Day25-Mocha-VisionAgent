@@ -53,7 +53,8 @@ INVOICE_EXTRACT_PROMPT = (
 )
 SOM_PROMPT = (
     "SET_OF_MARK. The image is overlaid with a numbered grid of {rows}x{cols} cells (ids 1..{n}, row by row, "
-    "left to right). Claim category: {category}. Which cells contain the visual evidence for this claim? "
+    "left to right). Claim: {claim}\nCategory: {category}. Evidence to look for: {evidence_hint}\n"
+    "Which cells contain that visual evidence? Pick the fewest cells that cover it. "
     'Do NOT output coordinates. Answer only JSON {{"evidence_ids": [<cell ids>]}}.'
 )
 JUDGE_PROMPT = (
@@ -319,19 +320,24 @@ def som_ids_to_box(ids, rows: int = 4, cols: int = 4):
     """Đổi danh sách id ô model chọn thành 1 box 0–1000 = hợp (bounding box) của các ô hợp lệ.
 
     - bỏ qua id không phải số nguyên hoặc ngoài 1..rows*cols (model hay bịa id 0 hoặc 17);
-    - chấp nhận id dạng chuỗi số ("6");
-    - không còn id hợp lệ nào (hoặc ids None) -> None.
+    - chấp nhận id dạng chuỗi số ("6") bên trong list;
+    - ids không phải list/tuple (None, số 6, chuỗi "16", dict...) -> None, không đoán ý model;
+    - không còn id hợp lệ nào -> None.
     """
     # TODO(student): implement theo docstring ở trên.
     raise NotImplementedError("TODO: som_ids_to_box")
 
 
 def som_oracle_iou(gold_box, rows: int = 4, cols: int = 4) -> float:
-    """IoU tốt nhất có thể đạt được với lưới này (chọn đúng các ô chạm gold box): trần của Set-of-Mark."""
-    ids = [i for i, (x1, y1, x2, y2) in som_cells(rows, cols).items()
-           if x1 < gold_box[2] and x2 > gold_box[0] and y1 < gold_box[3] and y2 > gold_box[1]]
-    box = som_ids_to_box(ids, rows, cols)
-    return round(iou(box, gold_box), 4) if box else 0.0
+    """Trần của Set-of-Mark: IoU lớn nhất giữa gold box và mọi hình chữ nhật ghép từ ô lưới (duyệt hết)."""
+    best = 0.0
+    for r1 in range(rows):
+        for r2 in range(r1, rows):
+            for c1 in range(cols):
+                for c2 in range(c1, cols):
+                    box = som_ids_to_box([r1 * cols + c1 + 1, r2 * cols + c2 + 1], rows, cols)
+                    best = max(best, iou(box, gold_box))
+    return round(best, 4)
 
 
 # ================================================================ BF — thang mờ + cổng Laplacian
@@ -339,7 +345,8 @@ def laplacian_variance(image: Image.Image) -> float:
     """Độ nét: phương sai của ảnh xám sau bộ lọc Laplacian 3x3 [[0,1,0],[1,-4,1],[0,1,0]].
 
     - đổi sang ảnh xám ("L") và thu về cạnh dài ≤ 1024 px trước khi lọc (để ngưỡng so được giữa các ảnh);
-    - lọc bằng ImageFilter.Kernel với scale=1 và offset=128 (giữ được giá trị âm), rồi trừ 128;
+    - lọc bằng ImageFilter.Kernel với scale=8 và offset=128: Laplacian nằm trong ±1020, chia 8 còn ±127.5 nên
+      ảnh "L" (0–255) giữ được cả giá trị âm mà không bị cắt; phương sai thu được nhân lại 64;
     - PIL giữ nguyên pixel viền khi lọc -> cắt bỏ viền 1 px trước khi tính (ảnh < 3x3 trả 0.0);
     - trả về phương sai (population variance) của ảnh đã lọc, làm tròn 2 chữ số. Ảnh càng mờ -> càng nhỏ.
     """

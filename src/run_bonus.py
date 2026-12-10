@@ -224,7 +224,8 @@ def cmd_som(c, sub, conv, out, rows=4, cols=4):
         free = decide(c, g, sub, conv, "defended")
         grid = _save_variant(B.draw_som_grid(load_image(path), rows, cols), path, out / "som" / f"{g['image_id']}_som.png")
         r = c.chat("You are a careful visual evidence locator.",
-                   B.SOM_PROMPT.format(rows=rows, cols=cols, n=rows * cols, category=g["category"]),
+                   B.SOM_PROMPT.format(rows=rows, cols=cols, n=rows * cols, claim=g.get("claim_text", ""),
+                                    category=g["category"], evidence_hint=g.get("evidence_hint", "")),
                    image_path=grid, stage="bonus_som", image_id=g["image_id"], max_tokens=64)
         ids = extract_fields(r["text"]).get("evidence_ids")
         som_box = B.som_ids_to_box(ids, rows, cols)
@@ -307,7 +308,7 @@ def write_report(out: Path):
         parts += [f"\n## BF Thang mờ ({d['image_id']}) + cổng Laplacian\n",
                   _table(d["rows"], ["variant", "lap_var", "decision", "abstain_reason", "should_abstain", "trace_id"])]
         labeled = [r for r in d["rows"] if isinstance(r.get("should_abstain"), bool)]
-        if len(labeled) == len(d["rows"]):
+        if labeled and len(labeled) == len(d["rows"]):
             ts = sorted({r["lap_var"] for r in labeled}) + [float("inf")]
             parts += ["\n", _table(B.blur_gate_table(labeled, [0.0] + ts[:-1] + [ts[-2] + 1]),
                                    ["threshold", "gated", "over_abstain", "under_abstain"])]

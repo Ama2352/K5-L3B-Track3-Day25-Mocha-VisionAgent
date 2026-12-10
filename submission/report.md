@@ -36,6 +36,11 @@ Main và stress không gửi max_pixels, nên các prediction đó chạy ở m�
 
 TODO: bảng per-image (IoU, IoU@0.5, decision, gold, strict joint) cho damage / pod / invoice;
 báo riêng mIoU, IoU@0.5, Decision Accuracy và Strict Joint Pass (kèm 95% Wilson CI).
+Tuỳ chọn — bảng 2×2 (đếm số ảnh main), ô "decision đúng nhưng bằng chứng sai" là lỗi nguy hiểm nhất vì nhìn như đúng (TODO: thay tên ô bằng số ảnh, xoá chữ TODO khi điền):
+| | Box đúng (IoU ≥ 0.5) | Box sai (IoU < 0.5) |
+|---|---|---|
+| Decision đúng | strict pass | **đúng quyết định, sai bằng chứng** |
+| Decision sai | đúng chỗ, sai kết luận | sai cả hai |
 
 ## 5. Correct Abstention
 

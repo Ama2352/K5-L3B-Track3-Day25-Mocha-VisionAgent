@@ -12,7 +12,7 @@
 Mục tiêu là nộp ngay trong buổi. Hạn chót **23h59 ngày lab, Asia/Ho_Chi_Minh (UTC+7)**; hạn khác chỉ áp dụng khi key coach công bố trong vòng 48 giờ sau lab. Nộp muộn bị trừ 10/20/30 điểm theo mốc 24/48/72 giờ. Chi tiết ở [SUBMISSION.md](SUBMISSION.md).
 
 Sau 3:00 (tuỳ chọn, bonus tối đa 10 điểm, điểm cuối không vượt 100): chọn lệnh/test riêng cho bonus định làm. Nếu làm tất cả,
-chạy `python src/run_bonus.py all --human-labels bonus/labels.csv` (B1, B3, B4, BA, BB, BC, BD — **không** gồm B2; B2 chạy riêng bằng `python src/run_bonus.py leaderboard --redteam redteam.csv`). Chép báo cáo, trace và kết quả liên quan
-từ `outputs/bonus/` sang `bonus/` để nộp (xem [BONUS.md](BONUS.md)).
+chạy `python src/run_bonus.py all --human-labels bonus/labels.csv` (B1, B3, B4, BA, BB, BC, BE, BF, BD — **không** gồm B2; B2 chạy riêng bằng `python src/run_bonus.py leaderboard --redteam redteam.csv`). Chép báo cáo, trace và kết quả liên quan
+từ `outputs/bonus/` sang `bonus/` để nộp (xem [BONUS.md](BONUS.md)). BF: điền `should_abstain` vào `outputs/bonus/blur.json` rồi chạy `python src/run_bonus.py report`.
 
 Bị kẹt > 10 phút ở một mốc: báo coach.
