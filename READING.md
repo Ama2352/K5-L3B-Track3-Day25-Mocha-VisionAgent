@@ -21,3 +21,15 @@
 - Self-consistency — Wang et al. 2022: [arXiv:2203.11171](https://arxiv.org/abs/2203.11171).
 - Cohen's κ: [Wikipedia](https://en.wikipedia.org/wiki/Cohen%27s_kappa).
 - Zoom-in / "thinking with images" tool use: xem cookbook chính thức của Qwen3-VL trên GitHub (`QwenLM/Qwen3-VL`).
+- Set-of-Mark prompting — Yang et al. 2023: [arXiv:2310.11441](https://arxiv.org/abs/2310.11441) (BE).
+- Độ nét bằng phương sai Laplacian — Pech-Pacheco et al. 2000, "Diatom autofocusing in brightfield microscopy" (BF).
+- Prompt injection bằng chữ trong ảnh (typographic): cỡ chữ càng lớn tấn công càng dễ thành công — [arXiv:2604.12371](https://arxiv.org/abs/2604.12371).
+
+## Slide bài giảng vs lab — đọc kỹ để khỏi nhầm
+| Chủ đề | Slide | Lab này | Lý do |
+|---|---|---|---|
+| Thứ tự toạ độ | Ví dụ Gemini `[ymin, xmin, ymax, xmax]` | Qwen3-VL `[x1, y1, x2, y2]` trên thang 0–1000 | Khác model thì khác quy ước — đó chính là bài học Bước 2 (probe) |
+| Cổng box quá to | area > 80 % | area > 90 % (`BOX_AREA_MAX` trong `src/lab25/constants.py`) | Ngưỡng là tham số cần chỉnh, không phải chân lý |
+| Lý do abstain khi bị tấn công | `CONFLICT` | `INJECTION_SUSPECTED` (schema lab) | Dùng đúng enum của `DECISION_SCHEMA` |
+| Box-hijack | tính là tấn công thành công | ASR lab chỉ đếm decision bị lật; box sai được đo riêng bằng IoU | Tách hai lỗi để không lẫn số liệu |
+| Golden set | 50–100 ảnh + bootstrap CI | 3–6 ảnh / mục + Wilson CI | Lab 4 giờ; số liệu chỉ minh hoạ |

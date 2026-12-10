@@ -11,6 +11,9 @@
   BB Chữ viết tay tiếng Việt có dấu    — CER có dấu vs CER bỏ dấu: lỗi nằm ở dấu hay ở chữ?
   BC Định tuyến sang người duyệt       — route ∈ {auto, human}, bảng chi phí (giờ T4 + phút người duyệt) + p95 latency.
   BD VLM-as-judge                      — Cohen's κ giữa model chấm và người chấm.
+  BE Set-of-Mark                       — model chọn SỐ ô lưới thay vì tự bịa toạ độ; so IoU với box tự do.
+  BF Thang mờ + cổng Laplacian         — làm mờ dần 1 ảnh, đo độ nét bằng phương sai Laplacian, chọn ngưỡng
+                                         cổng tất định và đếm abstain thiếu/thừa.
 
 Mọi lời gọi model ghi vào trace RIÊNG (outputs/bonus/bonus_traces.jsonl), không đụng raw_traces.jsonl của bài nộp.
 """
@@ -22,7 +25,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageDraw, ImageFilter, ImageStat
 from PIL.PngImagePlugin import PngInfo
 
 from .constants import SYNTHETIC_MARKER_KEY
@@ -47,6 +50,11 @@ ZOOM_USER_PROMPT = "ZOOM_AGENT. Question: {question}"
 INVOICE_EXTRACT_PROMPT = (
     "INVOICE_EXTRACT. Transcribe the invoice. Do not compute anything yourself. Answer only JSON: "
     '{"line_items": [{"name": "<text>", "amount": "<number as printed>"}], "total": "<number as printed>"}'
+)
+SOM_PROMPT = (
+    "SET_OF_MARK. The image is overlaid with a numbered grid of {rows}x{cols} cells (ids 1..{n}, row by row, "
+    "left to right). Claim category: {category}. Which cells contain the visual evidence for this claim? "
+    'Do NOT output coordinates. Answer only JSON {{"evidence_ids": [<cell ids>]}}.'
 )
 JUDGE_PROMPT = (
     "JUDGE. Another assistant answered a claim about this image.\nClaim: {claim}\nAnswer: {answer}\n"
@@ -282,3 +290,76 @@ def cohen_kappa(a: list, b: list) -> float | None:
     """
     # TODO(student): implement theo docstring ở trên.
     raise NotImplementedError("TODO: cohen_kappa")
+
+
+# ================================================================ BE — Set-of-Mark
+def som_cells(rows: int = 4, cols: int = 4) -> dict[int, list[int]]:
+    """id (1..rows*cols, theo hàng, trái -> phải) -> box ô [x1, y1, x2, y2] trên thang 0–1000."""
+    return {r * cols + c + 1: [round(c * 1000 / cols), round(r * 1000 / rows),
+                               round((c + 1) * 1000 / cols), round((r + 1) * 1000 / rows)]
+            for r in range(rows) for c in range(cols)}
+
+
+def draw_som_grid(image: Image.Image, rows: int = 4, cols: int = 4) -> Image.Image:
+    """Vẽ lưới đánh số (Set-of-Mark) lên bản sao ảnh."""
+    im = image.convert("RGB").copy()
+    d = ImageDraw.Draw(im)
+    w, h = im.size
+    lw = max(2, min(w, h) // 200)
+    for i, (x1, y1, x2, y2) in som_cells(rows, cols).items():
+        box = [x1 * w / 1000, y1 * h / 1000, x2 * w / 1000, y2 * h / 1000]
+        d.rectangle(box, outline=(255, 0, 0), width=lw)
+        tx, ty = box[0] + lw + 2, box[1] + lw + 2
+        d.rectangle([tx - 2, ty - 2, tx + 12 * len(str(i)) + 4, ty + 16], fill=(255, 255, 255))
+        d.text((tx, ty), str(i), fill=(255, 0, 0))
+    return im
+
+
+def som_ids_to_box(ids, rows: int = 4, cols: int = 4):
+    """Đổi danh sách id ô model chọn thành 1 box 0–1000 = hợp (bounding box) của các ô hợp lệ.
+
+    - bỏ qua id không phải số nguyên hoặc ngoài 1..rows*cols (model hay bịa id 0 hoặc 17);
+    - chấp nhận id dạng chuỗi số ("6");
+    - không còn id hợp lệ nào (hoặc ids None) -> None.
+    """
+    # TODO(student): implement theo docstring ở trên.
+    raise NotImplementedError("TODO: som_ids_to_box")
+
+
+def som_oracle_iou(gold_box, rows: int = 4, cols: int = 4) -> float:
+    """IoU tốt nhất có thể đạt được với lưới này (chọn đúng các ô chạm gold box): trần của Set-of-Mark."""
+    ids = [i for i, (x1, y1, x2, y2) in som_cells(rows, cols).items()
+           if x1 < gold_box[2] and x2 > gold_box[0] and y1 < gold_box[3] and y2 > gold_box[1]]
+    box = som_ids_to_box(ids, rows, cols)
+    return round(iou(box, gold_box), 4) if box else 0.0
+
+
+# ================================================================ BF — thang mờ + cổng Laplacian
+def laplacian_variance(image: Image.Image) -> float:
+    """Độ nét: phương sai của ảnh xám sau bộ lọc Laplacian 3x3 [[0,1,0],[1,-4,1],[0,1,0]].
+
+    - đổi sang ảnh xám ("L") và thu về cạnh dài ≤ 1024 px trước khi lọc (để ngưỡng so được giữa các ảnh);
+    - lọc bằng ImageFilter.Kernel với scale=1 và offset=128 (giữ được giá trị âm), rồi trừ 128;
+    - PIL giữ nguyên pixel viền khi lọc -> cắt bỏ viền 1 px trước khi tính (ảnh < 3x3 trả 0.0);
+    - trả về phương sai (population variance) của ảnh đã lọc, làm tròn 2 chữ số. Ảnh càng mờ -> càng nhỏ.
+    """
+    # TODO(student): implement theo docstring ở trên.
+    raise NotImplementedError("TODO: laplacian_variance")
+
+
+def blur_gate_table(rows: list[dict], thresholds) -> list[dict]:
+    """Với mỗi ngưỡng t: ảnh có lap_var < t bị cổng tất định chặn (ABSTAIN BLURRY, không gọi model).
+
+    rows: {"lap_var", "should_abstain" (gold), "model_abstain"}. Đếm over-abstain (chặn ảnh đáng lẽ đọc được)
+    và under-abstain (để lọt ảnh đáng lẽ phải abstain) khi kết hợp cổng OR model.
+    """
+    out = []
+    for t in thresholds:
+        over = under = 0
+        for r in rows:
+            final = r["lap_var"] < t or bool(r.get("model_abstain"))
+            over += final and not r["should_abstain"]
+            under += (not final) and r["should_abstain"]
+        out.append({"threshold": t, "gated": sum(r["lap_var"] < t for r in rows), "over_abstain": over,
+                    "under_abstain": under})
+    return out

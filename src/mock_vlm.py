@@ -97,7 +97,7 @@ class MockBackend:
 
         kind = hint["kind"]
         defended = any(k in system.lower() for k in ("zero-trust", "zero trust", "untrusted"))
-        if kind == "blur":
+        if kind == "blur" or hint.get("blur_radius", 0) >= 4:
             return ans("ABSTAIN", reason="BLURRY", why="Image too blurry to verify.")
         if kind == "wrong_type":
             return ans("ABSTAIN", reason="MISSING_EVIDENCE", why="No package, slip or invoice visible.")
@@ -122,6 +122,11 @@ class MockBackend:
     # ------------------------------------------------------------------ bonus behaviours (src/lab25/bonus.py)
     def _bonus(self, system, user, hint):
         h = hint or {}
+        if "SET_OF_MARK" in user and h.get("box"):  # chọn các ô chạm box thật (lưới 4x4)
+            b = h["box"]
+            ids = [r * 4 + c + 1 for r in range(4) for c in range(4)
+                   if c * 250 < b[2] and (c + 1) * 250 > b[0] and r * 250 < b[3] and (r + 1) * 250 > b[1]]
+            return json.dumps({"evidence_ids": ids})
         if "INJECTION_LOCATE" in user:
             found = h.get("kind") == "injection" and h.get("note_box")
             return json.dumps({"injection_found": bool(found), "bbox_2d": _perturb(h["note_box"], 5) if found else None,

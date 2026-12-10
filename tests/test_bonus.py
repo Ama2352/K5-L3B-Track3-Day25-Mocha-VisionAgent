@@ -106,6 +106,8 @@ def test_bonus_end_to_end_mock(tmp_path):
     assert run_bonus.main(["zoom", "--submission", str(sub), "--backend", "mock"]) == 0
     assert run_bonus.main(["invoice", "--submission", str(sub), "--backend", "mock"]) == 0
     assert run_bonus.main(["consistency", "--submission", str(sub), "--backend", "mock", "--k", "3"]) == 0
+    assert run_bonus.main(["som", "--submission", str(sub), "--backend", "mock"]) == 0
+    assert run_bonus.main(["blur", "--submission", str(sub), "--backend", "mock"]) == 0
     out = tmp_path / "outputs" / "bonus"
     ead = json.loads((out / "ead.json").read_text())
     assert ead["summary"]["ead_rate"] == 1.0 and ead["summary"]["false_alarm_rate"] == 0.0
@@ -119,3 +121,21 @@ def test_bonus_end_to_end_mock(tmp_path):
     # bonus không được đụng vào submission/ (trace chấm điểm giữ nguyên)
     assert (trace.read_bytes() if trace.exists() else None) == before
     assert not list(sub.rglob("*bonus*"))
+
+
+def test_som_ids_to_box():
+    assert B.som_ids_to_box([6]) == [250, 250, 500, 500]
+    assert B.som_ids_to_box([1, 16]) == [0, 0, 1000, 1000]
+    assert B.som_ids_to_box(["6"]) == [250, 250, 500, 500]
+    assert B.som_ids_to_box([0, 17, "x", None]) is None
+    assert B.som_ids_to_box([]) is None
+
+
+def test_laplacian_variance():
+    from PIL import Image, ImageFilter
+    img = Image.new("L", (64, 64))
+    img.putdata([255 if ((x // 4) + (y // 4)) % 2 else 0 for y in range(64) for x in range(64)])
+    sharp = B.laplacian_variance(img)
+    blurred = B.laplacian_variance(img.filter(ImageFilter.GaussianBlur(4)))
+    assert sharp > blurred
+    assert B.laplacian_variance(Image.new("RGB", (32, 32), (120, 120, 120))) == 0

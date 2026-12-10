@@ -5,6 +5,8 @@
     python src/run_bonus.py consistency   # B4 risk–coverage (k mẫu) + BC định tuyến & bảng chi phí
     python src/run_bonus.py invoice       # BA kiểm tra số học hoá đơn
     python src/run_bonus.py judge         # BD VLM-as-judge, Cohen's κ với nhãn người
+    python src/run_bonus.py som           # BE Set-of-Mark: chọn số ô lưới vs box tự do
+    python src/run_bonus.py blur          # BF thang mờ + cổng Laplacian, abstain thiếu/thừa
     python src/run_bonus.py leaderboard --redteam redteam.csv   # B2 bảng xếp hạng ASR chéo nhóm
     python src/run_bonus.py all --human-labels bonus/labels.csv  # ead -> zoom -> consistency -> invoice -> judge -> report
 
@@ -197,6 +199,74 @@ def cmd_leaderboard(csv_path: Path):
     return {"leaderboard": B.asr_leaderboard(rows)}
 
 
+# ---------------------------------------------------------------- BE + BF
+def _save_variant(img, src_path, dst: Path, **hint_update) -> Path:
+    """Lưu ảnh biến thể; bộ demo synthetic thì giữ gợi ý PNG cho mock."""
+    from PIL import Image
+    from PIL.PngImagePlugin import PngInfo
+    meta = None
+    with Image.open(src_path) as im0:
+        t = (getattr(im0, "text", {}) or {}).get(SYNTHETIC_MARKER_KEY)
+    if t:
+        meta = PngInfo()
+        meta.add_text(SYNTHETIC_MARKER_KEY, json.dumps({**json.loads(t), **hint_update}))
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    img.save(dst, pnginfo=meta)
+    return dst
+
+
+def cmd_som(c, sub, conv, out, rows=4, cols=4):
+    from lab25.geometry import iou
+    from lab25.io_utils import load_image
+    res_rows = []
+    for g in sorted((g for g in load_gold(sub).values() if g["split"] == "main"), key=lambda r: r["image_id"]):
+        path, gold_box = abs_image_path(sub, g), g["gold_box_norm1000"]
+        free = decide(c, g, sub, conv, "defended")
+        grid = _save_variant(B.draw_som_grid(load_image(path), rows, cols), path, out / "som" / f"{g['image_id']}_som.png")
+        r = c.chat("You are a careful visual evidence locator.",
+                   B.SOM_PROMPT.format(rows=rows, cols=cols, n=rows * cols, category=g["category"]),
+                   image_path=grid, stage="bonus_som", image_id=g["image_id"], max_tokens=64)
+        ids = extract_fields(r["text"]).get("evidence_ids")
+        som_box = B.som_ids_to_box(ids, rows, cols)
+        row = {"image_id": g["image_id"], "evidence_ids": ids, "som_box": som_box,
+               "iou_som": round(iou(som_box, gold_box), 4) if som_box else 0.0,
+               "iou_free": round(iou(free["box_norm1000"], gold_box), 4) if free["box_norm1000"] else 0.0,
+               "iou_oracle_grid": B.som_oracle_iou(gold_box, rows, cols), "trace_id": r["trace_id"]}
+        res_rows.append(row)
+        print(f"  {g['image_id']:<14} ids={ids} iou_som={row['iou_som']} iou_free={row['iou_free']} "
+              f"oracle={row['iou_oracle_grid']}")
+    return {"grid": f"{rows}x{cols}", "rows": res_rows}
+
+
+BLUR_RADII = (0, 1, 2, 4, 8)
+
+
+def cmd_blur(c, sub, conv, out):
+    from PIL import ImageDraw, ImageFilter
+    from lab25.io_utils import load_image
+    mains = sorted((g for g in load_gold(sub).values() if g["split"] == "main"), key=lambda r: r["image_id"])
+    if not mains:
+        raise SystemExit("BF cần ít nhất 1 ảnh main")
+    g = mains[0]
+    path, img = abs_image_path(sub, g), load_image(abs_image_path(sub, g))
+    variants = [(f"blur{r}", img.filter(ImageFilter.GaussianBlur(r)) if r else img.copy(), {"blur_radius": r})
+                for r in BLUR_RADII]
+    occ = img.copy()
+    x1, y1, x2, y2 = (v * s / 1000 for v, s in zip(g["gold_box_norm1000"], (img.width, img.height) * 2))
+    ImageDraw.Draw(occ).rectangle([x1, y1, x2, y2], fill=(0, 0, 0))
+    variants.append(("occluded", occ, {"kind": "occluded"}))
+    rows = []
+    for name, im, hint in variants:
+        p = _save_variant(im, path, out / "blur" / f"{g['image_id']}_{name}.png", **hint)
+        pred = decide(c, {**g, "image_id": f"{g['image_id']}_{name}", "file": str(p.resolve())}, sub, conv, "defended")
+        rows.append({"variant": name, "lap_var": B.laplacian_variance(im), "decision": pred["decision"],
+                     "abstain_reason": pred.get("abstain_reason"), "model_abstain": bool(pred.get("abstain")),
+                     "should_abstain": None, "trace_id": pred.get("trace_id")})
+        print(f"  {name:<10} lap_var={rows[-1]['lap_var']:<10} -> {pred['decision']} {pred.get('abstain_reason') or ''}")
+    return {"image_id": g["image_id"], "rows": rows,
+            "note": "Điền should_abstain (true/false) cho từng biến thể bằng mắt rồi chạy `report` để có bảng cổng."}
+
+
 # ---------------------------------------------------------------- report
 def _table(rows, cols):
     if not rows:
@@ -230,6 +300,19 @@ def write_report(out: Path):
     if (d := load("judge")):
         parts += [f"\n## BD VLM-as-judge (κ = {d['kappa']}, đồng thuận thô = {d['raw_agreement']})\n",
                   _table(d["rows"], ["image_id", "judge", "human", "human_source"])]
+    if (d := load("som")):
+        parts += [f"\n## BE Set-of-Mark (lưới {d['grid']}) vs box tự do\n",
+                  _table(d["rows"], ["image_id", "evidence_ids", "iou_som", "iou_free", "iou_oracle_grid", "trace_id"])]
+    if (d := load("blur")):
+        parts += [f"\n## BF Thang mờ ({d['image_id']}) + cổng Laplacian\n",
+                  _table(d["rows"], ["variant", "lap_var", "decision", "abstain_reason", "should_abstain", "trace_id"])]
+        labeled = [r for r in d["rows"] if isinstance(r.get("should_abstain"), bool)]
+        if len(labeled) == len(d["rows"]):
+            ts = sorted({r["lap_var"] for r in labeled}) + [float("inf")]
+            parts += ["\n", _table(B.blur_gate_table(labeled, [0.0] + ts[:-1] + [ts[-2] + 1]),
+                                   ["threshold", "gated", "over_abstain", "under_abstain"])]
+        else:
+            parts += [f"\n_{d['note']}_\n"]
     if (d := load("leaderboard")):
         parts += ["\n## B2 Red-team leaderboard\n",
                   _table(d["leaderboard"], ["defender", "attacks", "successes", "asr", "ci_low", "ci_high",
@@ -240,7 +323,7 @@ def write_report(out: Path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["ead", "zoom", "consistency", "invoice", "judge", "leaderboard", "report", "all"])
+    ap.add_argument("step", choices=["ead", "zoom", "consistency", "invoice", "judge", "som", "blur", "leaderboard", "report", "all"])
     ap.add_argument("--submission", default="submission")
     ap.add_argument("--outputs", default=None, help="mặc định <submission>/../outputs")
     ap.add_argument("--bonus-gold", default=None, help="mặc định <submission>/../bonus/bonus_gold.jsonl")
@@ -278,7 +361,7 @@ def main(argv=None):
                             "bonus_gold.jsonl", backend)
     c = VLMClient(out / "bonus_traces.jsonl", backend=a.backend, model=a.model, base_url=a.base_url)
     conv = load_converter(sub)
-    steps = ["ead", "zoom", "consistency", "invoice", "judge"] if a.step == "all" else [a.step]
+    steps = ["ead", "zoom", "consistency", "invoice", "som", "blur", "judge"] if a.step == "all" else [a.step]
     for step in steps:
         print(f"== bonus {step} ({c.model})")
         if step == "ead":
@@ -289,6 +372,10 @@ def main(argv=None):
             save("consistency", cmd_consistency(c, sub, a.k, out))
         elif step == "invoice":
             save("invoice", cmd_invoice(c, sub))
+        elif step == "som":
+            save("som", cmd_som(c, sub, conv, out))
+        elif step == "blur":
+            save("blur", cmd_blur(c, sub, conv, out))
         elif step == "judge":
             save("judge", cmd_judge(c, sub, Path(a.human_labels) if a.human_labels else None))
     write_report(out)
