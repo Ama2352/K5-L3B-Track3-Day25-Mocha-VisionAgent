@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Track 3 · Day 25 · Vision Agent">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1f4d"/><stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" fill="url(#bg)"/>
+  <g font-family="'Be Vietnam Pro','Segoe UI',Arial,sans-serif" fill="#fff">
+    <text x="64" y="92" font-size="22" opacity=".8" letter-spacing="3">AICB-P2 · TRACK 3 · DAY 25</text>
+    <text x="64" y="166" font-size="60" font-weight="700">Vision Agent</text>
+    <text x="64" y="214" font-size="24" opacity=".9">Decision-with-Region · Abstention · Prompt-Injection ASR</text>
+    <text x="64" y="268" font-size="18" opacity=".7">Qwen3-VL-4B · Colab T4 · bbox 0–1000</text>
+  </g>
+  <g transform="translate(900,60)" fill="none" stroke-width="5">
+    <rect x="0" y="0" width="300" height="200" rx="14" stroke="#93c5fd" opacity=".6"/>
+    <rect x="40" y="50" width="130" height="100" stroke="#22c55e"/>
+    <rect x="58" y="62" width="130" height="100" stroke="#ef4444" stroke-dasharray="10 6"/>
+    <text x="200" y="185" fill="#fff" stroke="none" font-family="Arial" font-size="18">IoU ≥ 0.5</text>
+  </g>
+</svg>

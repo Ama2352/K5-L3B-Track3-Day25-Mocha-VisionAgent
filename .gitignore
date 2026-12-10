@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.DS_Store
+demo_submission/
+demo_submission_grade/
+submission_grade/
+outputs/
+gradebook/
+.env
+*.zip

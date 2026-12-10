@@ -1,0 +1,5 @@
+# Lab 25 — core (gọi endpoint VLM, grader, tests)
+pillow>=10.1
+matplotlib>=3.7        # annotate_boxes.py (GUI gán nhãn)
+pytest>=8.0
+openai>=1.30           # gọi endpoint Qwen3-VL trên Colab (Colab_Host_Qwen3_VL_4B_T4.ipynb)
