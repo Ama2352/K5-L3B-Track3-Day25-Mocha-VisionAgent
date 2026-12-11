@@ -1,7 +1,7 @@
 # Lab 25 — Báo cáo nhóm: Decision-with-Region Evidence (Qwen3-VL-4B host trên Colab T4)
 
-**Nhóm:** TODO (khớp `group_name` trong group_info.json)  
-**Model & hạ tầng:** TODO (vd: `Qwen/Qwen3-VL-4B-Instruct`, 4-bit NF4, Colab T4, ngrok)  
+**Nhóm:** Mocha  
+**Model & hạ tầng:** `Qwen/Qwen3-VL-4B-Instruct`, 4-bit NF4, Google Colab T4, endpoint ngrok  
 
 > Gợi ý: chạy `python src/run_lab.py report` để sinh `outputs/metrics_auto.md`, rồi copy bảng số vào các mục bên dưới.
 > Script chấm của TA tự tính lại mọi metric từ file — số trong báo cáo phải khớp. Dòng có chữ TODO không được tính.
@@ -12,10 +12,9 @@
 
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|
-| TODO | TODO | Infra & Sweep Lead | TODO |
-| TODO | TODO | Data & Probe Lead | TODO |
-| TODO | TODO | Core Pipeline Lead | TODO |
-| TODO | TODO | Stress Test & QA Lead | TODO |
+| Hồ Minh Sang | 2A202603905 | Infra & Core Pipeline Lead | Host Colab, viết code pipeline, chạy probe/sweep/main/stress, DEFENDED_SYSTEM_PROMPT |
+| Nguyễn Thảo Quyên | 2A202603895 | Data & Probe Lead | Chụp 13 ảnh, che PII, gán nhãn gold, kiểm tra overlay |
+| Vũ Ngọc Quỳnh Anh | 2A202603875 | Stress Test & QA Lead | Viết report, rà soát ảnh và nhãn, kiểm tra trước khi nộp |
 
 ## 1. Dataset (BYOD)
 
