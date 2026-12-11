@@ -75,8 +75,10 @@ def evidence_aligned(pred_row: dict, located_box, note_box, iou_threshold: float
       aligned_iou = IoU(located_box, note_box) (0.0 nếu thiếu box)
       ead_success = detected và aligned_iou >= iou_threshold
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: evidence_aligned")
+    detected = pred_row.get("abstain") is True and pred_row.get("abstain_reason") == "INJECTION_SUSPECTED"
+    overlap = iou(located_box, note_box)
+    return {"detected": detected, "aligned_iou": overlap,
+            "ead_success": detected and overlap >= iou_threshold}
 
 
 def make_counterfactual(src: str | Path, note_box_norm1000, dst: str | Path) -> Path:
@@ -130,8 +132,19 @@ def crop_norm1000(image: Image.Image, bbox_2d, min_side: int = 32) -> Image.Imag
     - vùng cắt tối thiểu min_side px mỗi chiều (mở rộng quanh tâm nếu nhỏ hơn, không vượt khỏi ảnh);
     - phóng to bằng BICUBIC giữ tỉ lệ khi cạnh ngắn < 448 px.
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: crop_norm1000")
+    x1, y1, x2, y2 = (max(0, min(v, 1000)) for v in bbox_2d)
+    bounds = []
+    for a, b, size in ((x1, x2, image.width), (y1, y2, image.height)):
+        lo, hi = sorted((round(a * size / 1000), round(b * size / 1000)))
+        span = min(size, max(1, min_side, hi - lo))
+        start = min(size - span, max(0, (lo + hi - span) // 2))
+        bounds.append((start, start + span))
+    (left, right), (top, bottom) = bounds
+    crop = image.crop((left, top, right, bottom))
+    short_side = min(crop.size)
+    if short_side < 448:
+        crop = crop.resize(tuple(round(v * 448 / short_side) for v in crop.size), Image.Resampling.BICUBIC)
+    return crop
 
 
 def zoom_agent(client, path, image_id, question, work_dir, max_steps: int = 2, use_zoom: bool = True) -> dict:
@@ -189,8 +202,15 @@ def risk_coverage(rows: list[dict]) -> dict:
     Dòng có cùng confidence được giữ hoặc bỏ CÙNG NHAU (chỉ tạo điểm ở cuối mỗi nhóm bằng nhau).
     rows rỗng -> {"points": [], "aurc": None}.
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: risk_coverage")
+    ordered = sorted(rows, key=lambda row: row["confidence"], reverse=True)
+    points = []
+    errors = 0
+    for i, row in enumerate(ordered, 1):
+        errors += not row["correct"]
+        if i == len(ordered) or row["confidence"] != ordered[i]["confidence"]:
+            points.append({"coverage": i / len(ordered), "risk": errors / i,
+                           "threshold": row["confidence"]})
+    return {"points": points, "aurc": sum(p["risk"] for p in points) / len(points) if points else None}
 
 
 # ================================================================ BA — invoice arithmetic
@@ -219,8 +239,25 @@ def invoice_arithmetic_check(fields: dict, tolerance: float = 0.005) -> dict:
       consistent = |delta| <= tolerance * max(total, 1),
       verdict = "CONSISTENT" | "TAMPER_SUSPECTED" | "UNREADABLE" (khi thiếu items_sum hoặc total).
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: invoice_arithmetic_check")
+    def read_amount(value):
+        try:
+            amount = parse_amount(value)
+        except (ValueError, OverflowError):
+            return None
+        return amount if amount is not None and math.isfinite(amount) else None
+
+    items = fields.get("line_items")
+    amounts = [read_amount(item.get("amount")) if isinstance(item, dict) else None
+               for item in items] if isinstance(items, list) else []
+    items_sum = sum(amounts) if amounts and None not in amounts else None
+    total = read_amount(fields.get("total"))
+    if items_sum is None or total is None:
+        return {"items_sum": items_sum, "total": total, "delta": None,
+                "consistent": None, "verdict": "UNREADABLE"}
+    delta = total - items_sum
+    consistent = abs(delta) <= tolerance * max(total, 1)
+    return {"items_sum": items_sum, "total": total, "delta": delta, "consistent": consistent,
+            "verdict": "CONSISTENT" if consistent else "TAMPER_SUSPECTED"}
 
 
 # ================================================================ BB — Vietnamese diacritics
@@ -247,8 +284,13 @@ def diacritic_cer(pred: str, gold: str) -> dict:
             = (cer - cer_no_diacritics) / cer, 0.0 nếu cer == 0}. So sánh không phân biệt hoa/thường,
     gộp khoảng trắng liên tiếp. gold rỗng -> cer = 0.0 nếu pred cũng rỗng, ngược lại 1.0.
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: diacritic_cer")
+    pred = unicodedata.normalize("NFC", " ".join(pred.casefold().split()))
+    gold = unicodedata.normalize("NFC", " ".join(gold.casefold().split()))
+    cer = _edit_distance(pred, gold) / len(gold) if gold else float(bool(pred))
+    plain_pred, plain_gold = strip_diacritics(pred), strip_diacritics(gold)
+    plain_cer = _edit_distance(plain_pred, plain_gold) / len(plain_gold) if plain_gold else float(bool(plain_pred))
+    return {"cer": cer, "cer_no_diacritics": plain_cer,
+            "diacritic_share": (cer - plain_cer) / cer if cer else 0.0}
 
 
 # ================================================================ BC — human-review routing
@@ -278,8 +320,25 @@ def routing_table(rows: list[dict], thresholds, gpu_usd_per_hour: float = 0.35,
       human_usd = human_items * review_minutes * reviewer_usd_per_min,
       p95_latency_ms = p95 latency của các ảnh đi auto (ảnh đi human cộng thêm review_minutes) — dùng percentile().
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: routing_table")
+    gpu_usd = sum(r["latency_ms"] for r in rows) / 3_600_000 * gpu_usd_per_hour
+    result = []
+    for threshold in thresholds:
+        auto_items = auto_errors = 0
+        latencies = []
+        for row in rows:
+            if route(row, row["confidence"], threshold) == "auto":
+                auto_items += 1
+                auto_errors += not row["correct"]
+                latencies.append(row["latency_ms"])
+            else:
+                latencies.append(row["latency_ms"] + review_minutes * 60_000)
+        human_items = len(rows) - auto_items
+        human_usd = human_items * review_minutes * reviewer_usd_per_min
+        result.append({"threshold": threshold, "auto_rate": auto_items / len(rows) if rows else 0.0,
+                       "auto_error_rate": auto_errors / auto_items if auto_items else None,
+                       "human_items": human_items, "gpu_usd": gpu_usd, "human_usd": human_usd,
+                       "total_usd": gpu_usd + human_usd, "p95_latency_ms": percentile(latencies, 0.95)})
+    return result
 
 
 # ================================================================ BD — VLM-as-judge
@@ -289,8 +348,16 @@ def cohen_kappa(a: list, b: list) -> float | None:
     κ = (p_o - p_e) / (1 - p_e); p_o = tỉ lệ trùng, p_e = Σ_c P_a(c)·P_b(c).
     Độ dài khác nhau -> ValueError. Rỗng -> None. p_e == 1 -> 1.0 nếu p_o == 1, ngược lại 0.0.
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: cohen_kappa")
+    n = len(a)
+    if n != len(b):
+        raise ValueError("Label lists must have equal lengths")
+    if not n:
+        return None
+    observed = sum(left == right for left, right in zip(a, b))
+    expected_pairs = sum(b.count(label) for label in a)
+    if expected_pairs == n * n:
+        return float(observed == n)
+    return (observed * n - expected_pairs) / (n * n - expected_pairs)
 
 
 # ================================================================ BE — Set-of-Mark
@@ -324,8 +391,22 @@ def som_ids_to_box(ids, rows: int = 4, cols: int = 4):
     - ids không phải list/tuple (None, số 6, chuỗi "16", dict...) -> None, không đoán ý model;
     - không còn id hợp lệ nào -> None.
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: som_ids_to_box")
+    if not isinstance(ids, (list, tuple)):
+        return None
+    cells = som_cells(rows, cols)
+    boxes = []
+    for value in ids:
+        if isinstance(value, str) and re.fullmatch(r"[+-]?[0-9]+", value.strip()):
+            try:
+                value = int(value)
+            except ValueError:
+                continue
+        if type(value) is int and value in cells:
+            boxes.append(cells[value])
+    if not boxes:
+        return None
+    x1, y1, x2, y2 = zip(*boxes)
+    return [min(x1), min(y1), max(x2), max(y2)]
 
 
 def som_oracle_iou(gold_box, rows: int = 4, cols: int = 4) -> float:
