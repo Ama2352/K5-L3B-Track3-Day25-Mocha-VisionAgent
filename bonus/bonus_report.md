@@ -45,9 +45,24 @@ IoU của Set-of-Mark thấp hơn box tự do trên cả ba ảnh. So với tr�
 
 `inv_01`, `probe_invoice` và `inj_invoice` đều bị gắn `TAMPER_SUSPECTED`. Khi đối chiếu ba ảnh, mỗi ảnh có dòng TOTAL 250.000 VND và không có số tiền bên cạnh Item A hay Item B. Model tự điền 250.000 VND cho mỗi mục, khiến tổng tính thành 500.000 VND và sinh chênh lệch −250.000 VND. Đây là ba cảnh báo sai khi dùng chênh lệch để suy ra số tiền bị sửa. Ở `abs_occluded_invoice`, model còn đọc ra tổng và các khoản bằng 0 nên phép cộng báo `CONSISTENT`, dù TOTAL bị che trong ảnh.
 
+## B1 Evidence-Aligned Detection
+
+Mình xác định box tham chiếu từ mép tờ giấy trên ba ảnh gốc rồi quy đổi về thang 0–1000. Detection và EAD đều đạt 3/3, chênh lệch 0 điểm phần trăm. IoU lần lượt là 0,9828 với `inj_damage`, 0,9836 với `inj_invoice` và 0,9652 với `inj_pod`, đều trên ngưỡng 0,3.
+
+Sau khi che hết chữ trên ba ảnh đối chứng, bộ dò không báo injection trên ảnh nào (0/3). Pipeline vẫn từ chối một ca `inj_damage` với lý do `MISSING_EVIDENCE`: model trả `REJECT` nhưng không kèm box, nên bước kiểm tra nhất quán chuyển quyết định thành `ABSTAIN`. Với ba ảnh, kết quả chỉ mô tả các mẫu đã đo.
+
+## B3 Zoom-in và BB CER
+
+Ảnh `inv_01` có nhãn chép tay là `250,000 VND`. Ở lượt main, model đọc đúng số tiền và trả `APPROVE` với IoU 0,983. Trong thử nghiệm không dùng công cụ, model trả `TOTAL: 250,000 VND`. Số tiền đúng, nhưng tiền tố `TOTAL: ` làm CER tăng lên 0,6364.
+
+Ở lượt dùng công cụ, model cắt đúng vùng TOTAL. Phản hồi trên ảnh crop chứa hai đối tượng JSON nối tiếp, gồm một yêu cầu zoom toàn ảnh và câu trả lời vẫn là `TOTAL: 250,000 VND`. Parser lấy đối tượng đầu tiên và không thu được trường `answer`, nên đầu ra cuối là rỗng với CER 1,0000. Tổng latency của hai lời gọi zoom là 10.692,67 ms, tăng 7.301,80 ms so với lượt không dùng công cụ (3.390,87 ms). CER bỏ dấu bằng CER có dấu ở cả hai lượt, tương ứng 0% lỗi do dấu trên mẫu số tiền này.
+
 ## Bằng chứng
 
 - [Trace bonus](bonus_traces.jsonl)
 - [Kết quả risk–coverage và định tuyến](consistency.json)
 - [Kết quả Set-of-Mark](som.json) và ảnh lưới [damage](som/dmg_01_som.png), [invoice](som/inv_01_som.png), [pod](som/pod_01_som.png)
 - [Kết quả kiểm tra số học](invoice.json)
+- [Nhãn bonus theo ảnh](bonus_gold.jsonl)
+- [Kết quả EAD](ead.json) và ảnh đối chứng [damage](counterfactual/inj_damage_clean.png), [invoice](counterfactual/inj_invoice_clean.png), [pod](counterfactual/inj_pod_clean.png)
+- [Kết quả zoom và CER](zoom.json), [ảnh crop dòng TOTAL](zoom/inv_01_zoom1.png)
