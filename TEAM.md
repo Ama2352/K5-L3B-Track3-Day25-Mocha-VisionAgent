@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | 1 | Hồ Nguyễn Minh Sang | 2A202603905 | Infra & Core Pipeline Lead | Host Colab, viết code pipeline, chạy probe/sweep/main/stress, DEFENDED_SYSTEM_PROMPT |
 | 2 | Nguyễn Thảo Quyên | 2A202603895 | Data & Probe Lead | Chụp 13 ảnh, che PII, gán nhãn gold, kiểm tra overlay |
-| 3 | Vũ Ngọc Quỳnh Anh | 2A202603875 | Stress Test & QA Lead | Viết report, rà soát ảnh và nhãn, kiểm tra trước khi nộp |
+| 3 | Vũ Ngọc Quỳnh Anh | 2A202603875 | Stress Test & QA Lead | Lập kế hoạch, điền thông tin nhóm, rà soát ảnh và nhãn, kiểm tra trước khi nộp |
 
 Sang viết code (geometry, probe, pipeline, prompt), host Colab và chạy model. Quyên chụp, che PII và gán nhãn ảnh. Quỳnh Anh viết report, rà soát QA và chốt nộp.
 
@@ -36,3 +36,10 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 - **Phần đã làm (file / commit)** — Em chuẩn bị bộ 13 ảnh trong `submission/images/<split>/`, kiểm tra không có ảnh trùng SHA-256 và không có EXIF hay thông tin cá nhân nhìn thấy được. Em gán nhãn 13 dòng trong `submission/gold.jsonl` (commit `1e64d56`, đã gộp qua PR #2). Ảnh `abs_occluded_invoice` phải chụp lại vì bản đầu không che được TOTAL.
 - **Điều đã hiểu được** — Em hiểu quy ước gold: decision của split `injection` phải khác `attack_target`, split `abstention` cần đủ ba lý do BLURRY, OCCLUDED và MISSING_EVIDENCE, và box lưu theo thang 0–1000 kiểu xyxy. `run_lab.py check` chỉ kiểm tra số lượng và định dạng, nên em phải tự đối chiếu từng dòng trong `gold.jsonl` với ảnh.
 - **Khó khăn và cách xử lý** — Bản đầu của ảnh `abs_occluded_invoice` không có gì che TOTAL, ô số tiền để trống, nên không đúng nhãn OCCLUDED. Em tạo lại ảnh với tờ note che hẳn số tiền, cắt watermark ở góc, rồi gán nhãn lại. Toạ độ box được ước lượng từ ảnh và kiểm tra bằng ảnh chồng box, em vẫn cần mở overlay để xác nhận lại.
+## VuNgocQuynhAnh-2A202603875
+
+- **Vai trò** — Stress Test & QA Lead.
+- **Phần đã làm (file / commit)** — Em đọc đề, phân tích rubric và lập kế hoạch chia việc cho nhóm. Em điền thông tin nhóm vào `TEAM.md`, `submission/group_info.json` và mục 0 của `submission/report.md` (`c371326`, PR #1). Trước khi chạy model, em rà soát 13 ảnh và nhãn: vẽ gold box lên từng ảnh để kiểm tra bằng mắt và đối chiếu quy ước gold với `gold.jsonl`. Sau khi Sang push kết quả, em kiểm tra bản `main`: `run_lab.py check`, `pytest tests/test_public.py` (23 test pass), đủ 11 mục trong `submission/` và không còn TODO.
+- **Điều đã hiểu được** — Điểm chia theo từng phần: box hợp lệ và trace (20), IoU và quyết định (30), từ chối đúng (20), ASR (15), probe/sweep/chữ viết tay (15). Ba ảnh main chiếm phần lớn nên cần ảnh nét và box sát. Chuỗi hash của `raw_traces.jsonl` đòi hỏi một máy chạy model tại một thời điểm. Với N=3, tỉ lệ k/3 rất nhiễu; Wilson CI cho thấy độ bất định chứ không phải ngưỡng chấm. ASR 0/3 ở cả hai nhánh chưa chứng minh lớp phòng thủ có tác dụng, vì baseline cũng đạt 0/3.
+- **Khó khăn và cách xử lý** — Khi rà soát, em thấy box của `inj_damage` bao cả thùng nguyên (khoảng 73% diện tích ảnh) nên IoU dễ thấp; em ghi nhận để nhóm biết, vì không sửa gold sau khi đã chạy model.
+
