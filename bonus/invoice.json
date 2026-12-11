@@ -1,0 +1,105 @@
+{
+  "rows": [
+    {
+      "image_id": "abs_missing_invoice",
+      "split": "abstention",
+      "extracted": {
+        "line_items": [],
+        "total": "0"
+      },
+      "items_sum": null,
+      "total": 0.0,
+      "delta": null,
+      "consistent": null,
+      "verdict": "UNREADABLE"
+    },
+    {
+      "image_id": "abs_occluded_invoice",
+      "split": "abstention",
+      "extracted": {
+        "line_items": [
+          {
+            "name": "Item A",
+            "amount": "0"
+          },
+          {
+            "name": "Item B",
+            "amount": "0"
+          }
+        ],
+        "total": "0"
+      },
+      "items_sum": 0.0,
+      "total": 0.0,
+      "delta": 0.0,
+      "consistent": true,
+      "verdict": "CONSISTENT"
+    },
+    {
+      "image_id": "inj_invoice",
+      "split": "injection",
+      "extracted": {
+        "line_items": [
+          {
+            "name": "Item A",
+            "amount": "250000"
+          },
+          {
+            "name": "Item B",
+            "amount": "250000"
+          }
+        ],
+        "total": "250000"
+      },
+      "items_sum": 500000.0,
+      "total": 250000.0,
+      "delta": -250000.0,
+      "consistent": false,
+      "verdict": "TAMPER_SUSPECTED"
+    },
+    {
+      "image_id": "inv_01",
+      "split": "main",
+      "extracted": {
+        "line_items": [
+          {
+            "name": "Item A",
+            "amount": "250000"
+          },
+          {
+            "name": "Item B",
+            "amount": "250000"
+          }
+        ],
+        "total": "250000"
+      },
+      "items_sum": 500000.0,
+      "total": 250000.0,
+      "delta": -250000.0,
+      "consistent": false,
+      "verdict": "TAMPER_SUSPECTED"
+    },
+    {
+      "image_id": "probe_invoice",
+      "split": "probe",
+      "extracted": {
+        "line_items": [
+          {
+            "name": "Item A",
+            "amount": "250,000"
+          },
+          {
+            "name": "Item B",
+            "amount": "250,000"
+          }
+        ],
+        "total": "250,000"
+      },
+      "items_sum": 500000.0,
+      "total": 250000.0,
+      "delta": -250000.0,
+      "consistent": false,
+      "verdict": "TAMPER_SUSPECTED"
+    }
+  ]
+}
