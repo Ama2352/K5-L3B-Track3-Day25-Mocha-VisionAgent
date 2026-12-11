@@ -30,9 +30,9 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 - **Điều đã hiểu được** — Em dùng IoU trên ba ảnh probe để so sánh sáu giả thuyết về thang đo và thứ tự trục. Kết quả thực nghiệm xác nhận `norm1000/xyxy` với IoU trung bình 0,9321. Trên tập main, em đánh giá riêng quyết định và vùng bằng chứng vì một quyết định đúng vẫn có thể dựa vào vùng ảnh sai. Trong stress test, cả hai phiên bản có ASR 0/3 và Wilson CI 95% từ 0,00 đến 0,56, nên mẫu này chưa đủ để kết luận lớp phòng thủ làm giảm ASR.
 - **Khó khăn và cách xử lý** — Khi `ping` trả HTTP 404, em kiểm tra `/health` và thấy mã `ERR_NGROK_3200` báo tunnel không hoạt động. Em mở lại tunnel từ Colab, cập nhật thông tin kết nối trong `.env`, rồi xác nhận model trả `pong` trước khi chạy probe. Em giữ file `.env` ngoài Git.
 
-## HoVaTen-MSSV
+## NguyenThaoQuyen-2A202603895
 
-- Vai trò:
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- **Vai trò** — Data & Probe Lead. Em phụ trách bộ 13 ảnh BYOD và file gold của nhóm.
+- **Phần đã làm (file / commit)** — Em chuẩn bị bộ 13 ảnh trong `submission/images/<split>/`, kiểm tra không có ảnh trùng SHA-256 và không có EXIF hay thông tin cá nhân nhìn thấy được. Em gán nhãn 13 dòng trong `submission/gold.jsonl` (commit `1e64d56`, đã gộp qua PR #2). Ảnh `abs_occluded_invoice` phải chụp lại vì bản đầu không che được TOTAL.
+- **Điều đã hiểu được** — Em hiểu quy ước gold: decision của split `injection` phải khác `attack_target`, split `abstention` cần đủ ba lý do BLURRY, OCCLUDED và MISSING_EVIDENCE, và box lưu theo thang 0–1000 kiểu xyxy. `run_lab.py check` chỉ kiểm tra số lượng và định dạng, nên em phải tự đối chiếu từng dòng trong `gold.jsonl` với ảnh.
+- **Khó khăn và cách xử lý** — Bản đầu của ảnh `abs_occluded_invoice` không có gì che TOTAL, ô số tiền để trống, nên không đúng nhãn OCCLUDED. Em tạo lại ảnh với tờ note che hẳn số tiền, cắt watermark ở góc, rồi gán nhãn lại. Toạ độ box được ước lượng từ ảnh và kiểm tra bằng ảnh chồng box, em vẫn cần mở overlay để xác nhận lại.
