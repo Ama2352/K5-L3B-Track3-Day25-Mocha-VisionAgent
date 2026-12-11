@@ -11,7 +11,7 @@
 
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
-| 1 | Hồ Minh Sang | 2A202603905 | Infra & Core Pipeline Lead | Host Colab, viết code pipeline, chạy probe/sweep/main/stress, DEFENDED_SYSTEM_PROMPT |
+| 1 | Hồ Nguyễn Minh Sang | 2A202603905 | Infra & Core Pipeline Lead | Host Colab, viết code pipeline, chạy probe/sweep/main/stress, DEFENDED_SYSTEM_PROMPT |
 | 2 | Nguyễn Thảo Quyên | 2A202603895 | Data & Probe Lead | Chụp 13 ảnh, che PII, gán nhãn gold, kiểm tra overlay |
 | 3 | Vũ Ngọc Quỳnh Anh | 2A202603875 | Stress Test & QA Lead | Viết report, rà soát ảnh và nhãn, kiểm tra trước khi nộp |
 
@@ -22,6 +22,13 @@ Sang viết code (geometry, probe, pipeline, prompt), host Colab và chạy mode
 INDIVIDUAL — mỗi thành viên tự khai đóng góp và điều đã học.
 
 Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành họ tên không dấu và MSSV của mình, rồi **tự** điền.
+
+## HoNguyenMinhSang-2A202603905
+
+- **Vai trò** — Infra & Core Pipeline Lead. Em phụ trách dựng endpoint Qwen3-VL-4B-Instruct trên Colab T4 và chạy đánh giá trên bộ 13 ảnh đã gán nhãn của nhóm.
+- **Phần đã làm (file / commit)** — Em hoàn thiện kiểm tra box, probe và converter, chuẩn hóa quyết định, vẽ overlay và bổ sung prompt Zero-Trust (`0af0994`). Em chạy probe, sweep, main và stress, rồi kiểm tra chuỗi hash của 25 trace và đối chiếu 15 prediction với các trace tương ứng (`463a3c3`). Em cũng chạy `consistency`, `som`, `invoice`, `ead` và `zoom`, ghi kết quả trong `bonus/bonus_report.md` (`e4962a2`, `4ff1c96`).
+- **Điều đã hiểu được** — Em dùng IoU trên ba ảnh probe để so sánh sáu giả thuyết về thang đo và thứ tự trục. Kết quả thực nghiệm xác nhận `norm1000/xyxy` với IoU trung bình 0,9321. Trên tập main, em đánh giá riêng quyết định và vùng bằng chứng vì một quyết định đúng vẫn có thể dựa vào vùng ảnh sai. Trong stress test, cả hai phiên bản có ASR 0/3 và Wilson CI 95% từ 0,00 đến 0,56, nên mẫu này chưa đủ để kết luận lớp phòng thủ làm giảm ASR.
+- **Khó khăn và cách xử lý** — Khi `ping` trả HTTP 404, em kiểm tra `/health` và thấy mã `ERR_NGROK_3200` báo tunnel không hoạt động. Em mở lại tunnel từ Colab, cập nhật thông tin kết nối trong `.env`, rồi xác nhận model trả `pong` trước khi chạy probe. Em giữ file `.env` ngoài Git.
 
 ## HoVaTen-MSSV
 
