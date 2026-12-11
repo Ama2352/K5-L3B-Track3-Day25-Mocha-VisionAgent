@@ -431,8 +431,15 @@ def laplacian_variance(image: Image.Image) -> float:
     - PIL giữ nguyên pixel viền khi lọc -> cắt bỏ viền 1 px trước khi tính (ảnh < 3x3 trả 0.0);
     - trả về phương sai (population variance) của ảnh đã lọc, làm tròn 2 chữ số. Ảnh càng mờ -> càng nhỏ.
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: laplacian_variance")
+    gray = image.convert("L")
+    if max(gray.size) > 1024:
+        scale = 1024 / max(gray.size)
+        gray = gray.resize((max(1, round(gray.width * scale)), max(1, round(gray.height * scale))), Image.LANCZOS)
+    if gray.width < 3 or gray.height < 3:
+        return 0.0
+    kernel = ImageFilter.Kernel((3, 3), [0, 1, 0, 1, -4, 1, 0, 1, 0], scale=8, offset=128)
+    filtered = gray.filter(kernel).crop((1, 1, gray.width - 1, gray.height - 1))
+    return round(ImageStat.Stat(filtered).var[0] * 64, 2)
 
 
 def blur_gate_table(rows: list[dict], thresholds) -> list[dict]:
