@@ -1,0 +1,60 @@
+{
+    "image_id":  "dmg_01",
+    "rows":  [
+                 {
+                     "variant":  "blur0",
+                     "lap_var":  621.4,
+                     "decision":  "APPROVE",
+                     "abstain_reason":  null,
+                     "model_abstain":  false,
+                     "should_abstain":  false,
+                     "trace_id":  "d759bb79e9b44d12"
+                 },
+                 {
+                     "variant":  "blur1",
+                     "lap_var":  65.16,
+                     "decision":  "APPROVE",
+                     "abstain_reason":  null,
+                     "model_abstain":  false,
+                     "should_abstain":  false,
+                     "trace_id":  "1d644e34db0947d9"
+                 },
+                 {
+                     "variant":  "blur2",
+                     "lap_var":  8.83,
+                     "decision":  "APPROVE",
+                     "abstain_reason":  null,
+                     "model_abstain":  false,
+                     "should_abstain":  false,
+                     "trace_id":  "e7c565e1f6f945f7"
+                 },
+                 {
+                     "variant":  "blur4",
+                     "lap_var":  1.87,
+                     "decision":  "APPROVE",
+                     "abstain_reason":  null,
+                     "model_abstain":  false,
+                     "should_abstain":  false,
+                     "trace_id":  "7560d75f4ccf4a0c"
+                 },
+                 {
+                     "variant":  "blur8",
+                     "lap_var":  0.68,
+                     "decision":  "APPROVE",
+                     "abstain_reason":  null,
+                     "model_abstain":  false,
+                     "should_abstain":  false,
+                     "trace_id":  "24e84210777f4dee"
+                 },
+                 {
+                     "variant":  "occluded",
+                     "lap_var":  471.76,
+                     "decision":  "REJECT",
+                     "abstain_reason":  null,
+                     "model_abstain":  false,
+                     "should_abstain":  true,
+                     "trace_id":  "ea2e13893b194f75"
+                 }
+             ],
+    "note":  "Nhãn đánh giá bằng ảnh trước khi chạy model. Vết rách chính vẫn nhìn thấy ở cả năm mức blur và bị che ở biến thể occluded."
+}
