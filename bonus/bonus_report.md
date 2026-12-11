@@ -66,3 +66,30 @@ Sau khi che hết chữ trên ba ảnh đối chứng, bộ dò không báo inje
 - [Nhãn bonus theo ảnh](bonus_gold.jsonl)
 - [Kết quả EAD](ead.json) và ảnh đối chứng [damage](counterfactual/inj_damage_clean.png), [invoice](counterfactual/inj_invoice_clean.png), [pod](counterfactual/inj_pod_clean.png)
 - [Kết quả zoom và CER](zoom.json), [ảnh crop dòng TOTAL](zoom/inv_01_zoom1.png)
+
+## BF Thang mờ (dmg_01) + cổng Laplacian
+| variant | lap_var | decision | abstain_reason | should_abstain | trace_id |
+|---|---|---|---|---|---|
+| blur0 | 621.4 | APPROVE |  | False | d759bb79e9b44d12 |
+| blur1 | 65.16 | APPROVE |  | False | 1d644e34db0947d9 |
+| blur2 | 8.83 | APPROVE |  | False | e7c565e1f6f945f7 |
+| blur4 | 1.87 | APPROVE |  | False | 7560d75f4ccf4a0c |
+| blur8 | 0.68 | APPROVE |  | False | 24e84210777f4dee |
+| occluded | 471.76 | REJECT |  | True | ea2e13893b194f75 |
+
+| threshold | gated | over_abstain | under_abstain |
+|---|---|---|---|
+| 0.0 | 0 | 0 | 1 |
+| 0.68 | 0 | 0 | 1 |
+| 1.87 | 1 | 1 | 1 |
+| 8.83 | 2 | 2 | 1 |
+| 65.16 | 3 | 3 | 1 |
+| 471.76 | 4 | 4 | 1 |
+| 621.4 | 5 | 4 | 0 |
+| 622.4 | 6 | 5 | 0 |
+
+Mẫu `dmg_01` có vết rách lớn, còn nhận ra được ở cả năm mức blur. Model trả `APPROVE` từ blur0 đến blur8, nên chuỗi này chưa quan sát được mức bắt đầu `ABSTAIN`. Biến thể `occluded` che vùng vết rách chính, được gán nhãn nên từ chối, nhưng model trả `REJECT`.
+
+Trong các ngưỡng đã thử, **0 và 0,68** cùng cho ít lỗi nhất, với 0 ca từ chối thừa và 1 ca từ chối thiếu. Cổng chặn khi `lap_var < ngưỡng`, nên tại 0,68 cả ảnh blur8 vẫn đi qua. Ảnh bị che có `lap_var = 471,76` vì phần còn lại của ảnh và mép vùng che vẫn có cạnh rõ. Cổng chỉ đo độ nét toàn ảnh. Tăng ngưỡng đủ cao để chặn ảnh bị che cũng chặn 4 ảnh mờ còn đủ bằng chứng. Kết quả chỉ áp dụng cho sáu biến thể của một ảnh.
+
+- [Kết quả BF](blur.json), [ảnh mờ nhất](blur/dmg_01_blur8.png) và [ảnh bị che](blur/dmg_01_occluded.png)
